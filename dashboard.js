@@ -29,6 +29,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+        // GE90 button redirection
+    const ge90Btn = document.getElementById("ge90Btn");
+    if (ge90Btn) {
+        redditBtn.addEventListener("click", () => {
+            window.location.href = "GE90.html";
+        });
+    }
+
     // Chatbot button redirection
     const chatbotBtn = document.getElementById("chatbotBtn");
     if (chatbotBtn) {
