@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // GE90 button redirection
     const ge90Btn = document.getElementById("ge90Btn");
     if (ge90Btn) {
-        redditBtn.addEventListener("click", () => {
+        ge90Btn.addEventListener("click", () => {
             window.location.href = "GE90.html";
         });
     }
