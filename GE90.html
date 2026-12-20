@@ -36,6 +36,10 @@ canvas:active{cursor:grabbing}
 #nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);z-index:9;text-align:center;padding:30px}
 #sec{color:var(--acc);font-size:11px;font-weight:700;letter-spacing:.08em}
 h1{margin:2px 0 8px;font-size:22px;line-height:1.2}
+#right{position:relative}
+.dashboard-return{display:flex;justify-content:flex-end;margin:0 0 14px}
+.dashboard-return a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #34465c;border-radius:7px;background:#1d2733;color:var(--fg);text-decoration:none;font-size:12px;font-weight:600;transition:background .15s,border-color .15s}
+.dashboard-return a:hover{background:#27405f;border-color:var(--acc)}
 h4{margin:16px 0 4px;color:var(--acc);font-size:11px;letter-spacing:.08em}
 #body p{margin:0 0 8px}.sum{font-weight:600}.note{color:var(--mut);font-size:13px}
 .fact{margin:0 0 4px}.k{color:var(--mut)}.src{color:var(--mut);font-size:12px}
@@ -68,6 +72,7 @@ h4{margin:16px 0 4px;color:var(--acc);font-size:11px;letter-spacing:.08em}
     <div id="nogl">This viewer needs a browser with WebGL2 (any recent Firefox or Chrome).</div>
   </main>
   <aside id="right">
+    <div class="dashboard-return"><a href="dashboard.html" aria-label="Return to dashboard"><span aria-hidden="true">←</span> Return to Dashboard</a></div>
     <div id="sec"></div>
     <h1 id="title"></h1>
     <div id="body"></div>
