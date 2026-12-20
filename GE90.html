@@ -31,6 +31,8 @@ canvas:active{cursor:grabbing}
 #callout span{position:absolute;left:18px;top:-30px;white-space:nowrap;background:rgba(10,14,20,.88);border:1px solid var(--acc);border-radius:6px;padding:3px 9px;font-size:12px}
 #callout:before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(74,163,255,.3)}
 #tip{position:absolute;display:none;pointer-events:none;z-index:4;background:rgba(10,14,20,.92);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px}
+button.accent{border-color:#b9791f;color:#ffd9a0}button.accent.on{background:#6b3f08;color:#fff}
+#revbadge{position:absolute;z-index:3;left:50%;top:100px;transform:translateX(-50%);display:none;padding:4px 14px;border-radius:20px;background:rgba(107,63,8,.9);border:1px solid #e0a040;color:#ffe2b0;font-size:12px;font-weight:700;letter-spacing:.08em;pointer-events:none}
 #fps{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--mut)}
 #hint{position:absolute;left:12px;bottom:8px;font-size:11px;color:var(--mut)}
 #nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);z-index:9;text-align:center;padding:30px}
@@ -63,9 +65,11 @@ h4{margin:16px 0 4px;color:var(--acc);font-size:11px;letter-spacing:.08em}
       <label>Speed <input type="range" id="tSpeed" min="0.1" max="3" step="0.1" value="1"></label>
       <label>Explode <input type="range" id="tExplode" min="0" max="1" step="0.01" value="0"></label>
       <label>Cutaway <input type="range" id="tCut" min="0" max="240" step="1" value="90"></label>
+      <button id="bRev" class="accent">Deploy reversers</button>
       <span class="grp"><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button><button data-view="rear">Rear</button><button data-view="reset">Reset</button></span>
     </div>
     <canvas id="gl"></canvas>
+    <div id="revbadge"></div>
     <div id="callout"><span></span></div>
     <div id="tip"></div>
     <div id="fps"></div>
@@ -79,7 +83,7 @@ h4{margin:16px 0 4px;color:var(--acc);font-size:11px;letter-spacing:.08em}
     <div id="body"></div>
   </aside>
 </div>
-<script>window.GE90 = {"components": [{"id": "spinner", "name": "Spinner (nose cone)", "section": "Inlet & Fan", "summary": "Rotating nose cone that guides air into the fan.", "how": "The spinner is bolted to the front of the fan disk and turns with it. Its cone shape feeds air smoothly toward the blade roots, and on many engines it sheds ice that would otherwise build up on a stationary surface. Spinners are commonly painted with a spiral so ground crew can see at a glance that the fan is turning.", "facts": [["Engine length", "7,281 mm (286.7 in), measured from the fan spinner to the nozzle centre body", "S4"]]}, {"id": "fan_disk", "name": "Fan disk & hub", "section": "Inlet & Fan", "summary": "Heavy forged hub that holds the fan blades and drives them.", "how": "The fan blades slot into the disk through dovetail-shaped roots. The disk carries the enormous centrifugal load of the blades and is connected to the LP shaft, which delivers power from the low-pressure turbine at the rear of the engine.", "facts": [["Fan shaft alloy", "GE1014 steel alloy, noted as new to aircraft engines when introduced", "S1"], ["Shaft strength", "The -115B fan shaft had to be stronger than the earlier engine's and uses a new alloy", "S5"]]}, {"id": "fan_blades", "name": "Fan blades", "section": "Inlet & Fan", "summary": "22 wide-chord composite blades that make most of the thrust.", "how": "The fan accelerates a very large mass of air a modest amount. Most of it bypasses the core and leaves through the fan nozzle, which is far more fuel-efficient than accelerating a small mass of air a lot, and is why modern high-bypass engines are quieter. Wide, swept blades keep the tip airflow efficient at high speed.", "facts": [["Blade count", "22", "S3"], ["Material", "Carbon-fibre composite (epoxy and carbon fibre) with a titanium leading edge", "S3"], ["Size", "About 4 ft (1.2 m) long and under 50 lb (23 kg) each", "S1"], ["Fan diameter", "128 in (about 3.3 m)", "S1"], ["Why composite", "GE cites double the strength at one third the weight of titanium blades", "S2"], ["Firsts", "First commercial engine with composite fan blades; FAA certified in February 1995", "S2"], ["Manufacture", "Largely manual layup at a CFAN joint venture in San Marcos, Texas; early yield about 30%, later about 97%", "S3"]]}, {"id": "fan_case", "name": "Inlet cowl & fan case", "section": "Inlet & Fan", "summary": "Nacelle lip and the ring that wraps the fan.", "how": "The inlet lip is shaped to feed the fan evenly in crosswinds and at high angles of attack, and is usually anti-iced with hot air. Behind it, the fan case surrounds the blade tips with a small clearance and doubles as the containment structure designed to catch a blade if one were released. Acoustic liner panels in the inlet and duct absorb fan noise.", "facts": [["Maximum diameter", "135 in", "S2"], ["Envelope", "Width 3,769 mm (148.4 in), height 3,926 mm (154.6 in), including accessories", "S4"]]}, {"id": "fan_ogv", "name": "Fan outlet guide vanes", "section": "Inlet & Fan", "summary": "Fixed vanes that straighten the swirling bypass air.", "how": "Air leaves the fan spinning around the axis. The outlet guide vanes remove that swirl so the bypass stream's energy goes into forward thrust. They also act as struts tying the fan case to the core, and their spacing is tuned to reduce noise.", "facts": [["Fan stages", "1 (single-stage fan)", "S4"]]}, {"id": "booster", "name": "Booster (LP compressor)", "section": "Compressor", "summary": "4-stage low-pressure compressor on the LP shaft.", "how": "The inner part of the fan flow enters the core and passes through the booster, which is mounted on the same LP spool as the fan. It raises pressure before the air reaches the high-pressure compressor. Bleed valves between the compressors vent air at low power to keep the compressors stable.", "facts": [["Stages", "4 in the -115B (earlier GE90 models had 3)", "S1"], ["Bleed valve doors", "Open inward, part of what GE calls a 'FOD-free core'", "S2"], ["Bleed offtakes", "Certification data tabulates bleed at the 4th, 7th and 10th compressor stages", "S4"]]}, {"id": "hpc", "name": "High-pressure compressor", "section": "Compressor", "summary": "9-stage compressor that brings overall pressure to 42:1.", "how": "Each stage is a row of rotating blades that add energy to the air followed by stationary vanes that turn it into pressure. The flow path narrows toward the rear as the air gets denser. High-pressure compressors typically use adjustable stator vanes in the early stages so the compressor works efficiently and avoids stall from idle to takeoff. Bleed air is also taken from the compressor for cabin air, anti-icing and cooling the turbines.", "facts": [["Stages", "9 in the -115B (the earlier GE90 had 10)", "S1"], ["Overall pressure ratio", "42:1 at maximum power (earlier variants 40:1)", "S2"], ["Driven by", "2-stage high-pressure turbine", "S4"]]}, {"id": "combustor", "name": "Combustor", "section": "Combustion", "summary": "Annular chamber where fuel burns in compressed air.", "how": "Compressed air from the HPC flows into a ring-shaped chamber where fuel is sprayed in and burned. Igniters light the fire on start; after that, combustion is self-sustaining. Much of the air bypasses the flame and cools the liner walls and dilutes the gas before it reaches the turbine, because the flame is hotter than the turbine metal can survive without cooling. Combustors are designed to keep emissions such as NOx low across the power range. A dual-annular design has two concentric rings of burners, so fuel can be staged between them to keep emissions low at different power settings; the model draws this as two rings of fuel nozzles feeding three liner walls.", "facts": [["Type", "Aircraft Commerce's owner's guide describes a dual annular combustor, 'two rings of annular burners', for the 110B/115B family", "S5"], ["Fuel and oil", "Certification data refers to the FAA type certificate data sheet E00049EN for fuel and oil specifications", "S4"]]}, {"id": "hpt", "name": "High-pressure turbine", "section": "Turbines", "summary": "2 air-cooled stages that drive the HP compressor.", "how": "The HPT sees the hottest, highest-pressure gas in the engine. It extracts the energy needed to turn the HP compressor. Modern HPT blades are cast from nickel superalloys, commonly as single crystals, carry ceramic thermal barrier coatings, and are hollow so that cooling air taken from the compressor flows through internal passages and out through small holes to form an insulating film.", "facts": [["Stages", "2, air-cooled", "S1"], ["Design change", "Growth engines use new materials and airfoils in the turbine, in particular 3-D aerodynamic HPT blades and vanes", "S5"]]}, {"id": "lpt", "name": "Low-pressure turbine", "section": "Turbines", "summary": "6 stages that power the fan and booster.", "how": "After the HPT the gas still holds a lot of energy. The LPT extracts it to drive the LP shaft, which runs through the centre of the HP shaft to the booster and the fan. Because the fan is large and turns relatively slowly, many turbine stages are needed. The flow path flares outward and blades get longer from stage to stage as the gas expands.", "facts": [["Stages", "6", "S4"], ["Design change", "Improved aerodynamic airfoils; same six-stage LPT as the standard engine", "S5"]]}, {"id": "core_nozzle", "name": "Core nozzle & tail cone", "section": "Exhaust", "summary": "Exit for the hot core gas, around a centre plug.", "how": "Gas leaving the LPT flows between the outer core nozzle and a centre plug (tail cone). The plug removes a turbulent dead zone behind the turbine and guides the flow as the passage narrows. On a high-bypass engine this hot stream is only a minority of the total thrust.", "facts": [["Engine length ends", "At the nozzle centre body", "S4"]]}, {"id": "bypass_duct", "name": "Nacelle & bypass duct", "section": "Exhaust", "summary": "Outer cowl and the channel carrying fan air around the core.", "how": "Most of the fan's air never enters the core. It flows through the annular duct between the core cowl and the nacelle and exits at the fan nozzle. Large turbofans typically build the thrust reverser into this section: panels slide aft and redirect the bypass flow forward after landing to help slow the aircraft.", "facts": [["Bypass ratio", "Sources differ: 9 in the Wikipedia data table, 7.2:1 in Aircraft Commerce's owner's guide", "S1/S5"], ["Thrust (sea level)", "115,300 lbf rated; certification takeoff rating 51,395 daN (115,540 lbf) for 5 minutes", "S2/S4"]]}, {"id": "lp_shaft", "name": "LP shaft", "section": "Shafts", "summary": "Links the LP turbine to the booster and fan.", "how": "The low-pressure shaft runs the full length of the engine through the middle of the HP shaft. It transmits the power of the LP turbine forward to the booster and fan. The two spools turn independently, so each compressor and turbine pair runs at its own best speed.", "facts": [["Layout", "Dual-rotor, axial-flow, high-bypass turbofan", "S4"], ["Life-limited shaft parts", "Include the forward fan shaft, mid fan shaft and cone shaft", "S5"]]}, {"id": "hp_shaft", "name": "HP shaft", "section": "Shafts", "summary": "Hollow shaft linking the HP turbine to the HP compressor.", "how": "The HP shaft connects the high-pressure turbine to the high-pressure compressor and spins faster than the LP shaft. A drive shaft taken from the HP spool commonly powers the accessory gearbox, and the starter turns the HP spool to begin engine start.", "facts": [["Connects", "2-stage HPT to 9-stage HPC", "S4"]]}, {"id": "gearbox", "name": "Accessory gearbox", "section": "Systems", "summary": "Gear train for generators, pumps and the starter.", "how": "The gearbox is driven mechanically by the engine and turns the accessories bolted to it. Besides the drives listed below, fuel and oil pumps and the starter are typically mounted here. Its position in this model is schematic; check the maintenance manual for the real layout.", "facts": [["Integrated drive generator", "120 kVA, drive ratio 0.7947, 181.3 kW (243 hp)", "S4"], ["Hydraulic pump", "Drive ratio 0.3783, 63.5 kW (85 hp)", "S4"], ["VSCF/PMG generator", "Drive ratio 2.4126, 43.3 kW (58 hp)", "S4"]]}, {"id": "pylon", "name": "Pylon mount", "section": "Systems", "summary": "Structure that attaches the engine to the wing.", "how": "The pylon carries thrust, weight and manoeuvre loads into the wing and routes fuel, electrics and bleed air between engine and aircraft. It is part of the airframe side of the installation, so details come from the aircraft manual. Shape here is schematic.", "facts": [["Dry engine weight", "8,761 kg (19,316 lb)", "S4"]]}], "sections": ["Inlet & Fan", "Compressor", "Combustion", "Turbines", "Exhaust", "Shafts", "Systems"], "glance": [["Length", "286.7 in (7,281 mm), spinner to tail cone", "S4"], ["Fan", "Single stage, 128 in diameter, 22 composite blades", "S1"], ["Stages", "1 fan / 4 booster / 9 HPC / 2 HPT / 6 LPT", "S4"], ["Thrust", "115,300 lbf rated; certified 115,540 lbf takeoff (5 min)", "S2/S4"], ["Overall pressure ratio", "42:1 at maximum power", "S2"], ["Dry weight", "8,761 kg (19,316 lb)", "S4"], ["Powers", "Boeing 777-200LR, 777-300ER, 777 Freighter", "S2"]], "about": "Overall length, fan diameter (128 in) and nacelle diameter (about 135 in) come from the sources below, and the stage counts match the certification data. Everything else is schematic: the axial position of each stage, the blade count in each row (apart from the 22 fan blades), blade shapes, the gearbox and the pylon. The combustor is drawn dual annular, as Aircraft Commerce describes for the 110B/115B family. The airflow animation is illustrative, not a flow simulation. The blue nacelle paint approximates the engines of United Airlines' current livery (shade approximate; no logos or lettering). Not for maintenance use.", "sources": {"S1": ["Wikipedia, General Electric GE90", "https://en.wikipedia.org/wiki/General_Electric_GE90"], "S2": ["GE Aerospace, GE90 engine family", "https://www.geaerospace.com/propulsion/commercial/ge90"], "S3": ["GE, The art of engineering the world's largest jet engine", "https://www.ge.com/news/reports/the-art-of-engineering-the-worlds-largest-jet-engine-shows-off-composite-curves"], "S4": ["EASA type certificate data sheet IM.E.002 (GE90)", "https://www.easa.europa.eu/nl/downloads/7799/en"], "S5": ["Aircraft Commerce, GE90 owner's and operator's guide, issue 84", "https://aircraft-commerce.com/wp-content/uploads/aircraft-commerce-docs1/Aircraft%20guides/GE90/ISSUE84_GE90_GUIDE.pdf"]}};</script>
+<script>window.GE90 = {"components": [{"id": "spinner", "name": "Spinner (nose cone)", "section": "Inlet & Fan", "summary": "Rotating nose cone that guides air into the fan.", "how": "The spinner is bolted to the front of the fan disk and turns with it. Its cone shape feeds air smoothly toward the blade roots, and on many engines it sheds ice that would otherwise build up on a stationary surface. Spinners are commonly painted with a spiral so ground crew can see at a glance that the fan is turning.", "facts": [["Engine length", "7,281 mm (286.7 in), measured from the fan spinner to the nozzle centre body", "S4"]]}, {"id": "fan_disk", "name": "Fan disk & hub", "section": "Inlet & Fan", "summary": "Heavy forged hub that holds the fan blades and drives them.", "how": "The fan blades slot into the disk through dovetail-shaped roots. The disk carries the enormous centrifugal load of the blades and is connected to the LP shaft, which delivers power from the low-pressure turbine at the rear of the engine.", "facts": [["Fan shaft alloy", "GE1014 steel alloy, noted as new to aircraft engines when introduced", "S1"], ["Shaft strength", "The -115B fan shaft had to be stronger than the earlier engine's and uses a new alloy", "S5"]]}, {"id": "fan_blades", "name": "Fan blades", "section": "Inlet & Fan", "summary": "22 wide-chord composite blades that make most of the thrust.", "how": "The fan accelerates a very large mass of air a modest amount. Most of it bypasses the core and leaves through the fan nozzle, which is far more fuel-efficient than accelerating a small mass of air a lot, and is why modern high-bypass engines are quieter. Wide, swept blades keep the tip airflow efficient at high speed.", "facts": [["Blade count", "22", "S3"], ["Material", "Carbon-fibre composite (epoxy and carbon fibre) with a titanium leading edge", "S3"], ["Size", "About 4 ft (1.2 m) long and under 50 lb (23 kg) each", "S1"], ["Fan diameter", "128 in (about 3.3 m)", "S1"], ["Why composite", "GE cites double the strength at one third the weight of titanium blades", "S2"], ["Firsts", "First commercial engine with composite fan blades; FAA certified in February 1995", "S2"], ["Manufacture", "Largely manual layup at a CFAN joint venture in San Marcos, Texas; early yield about 30%, later about 97%", "S3"]]}, {"id": "fan_case", "name": "Inlet cowl & fan case", "section": "Inlet & Fan", "summary": "Nacelle lip and the ring that wraps the fan.", "how": "The inlet lip is shaped to feed the fan evenly in crosswinds and at high angles of attack, and is usually anti-iced with hot air. Behind it, the fan case surrounds the blade tips with a small clearance and doubles as the containment structure designed to catch a blade if one were released. Acoustic liner panels in the inlet and duct absorb fan noise.", "facts": [["Maximum diameter", "135 in", "S2"], ["Envelope", "Width 3,769 mm (148.4 in), height 3,926 mm (154.6 in), including accessories", "S4"]]}, {"id": "fan_ogv", "name": "Fan outlet guide vanes", "section": "Inlet & Fan", "summary": "Fixed vanes that straighten the swirling bypass air.", "how": "Air leaves the fan spinning around the axis. The outlet guide vanes remove that swirl so the bypass stream's energy goes into forward thrust. They also act as struts tying the fan case to the core, and their spacing is tuned to reduce noise.", "facts": [["Fan stages", "1 (single-stage fan)", "S4"]]}, {"id": "booster", "name": "Booster (LP compressor)", "section": "Compressor", "summary": "4-stage low-pressure compressor on the LP shaft.", "how": "The inner part of the fan flow enters the core and passes through the booster, which is mounted on the same LP spool as the fan. It raises pressure before the air reaches the high-pressure compressor. Bleed valves between the compressors vent air at low power to keep the compressors stable.", "facts": [["Stages", "4 in the -115B (earlier GE90 models had 3)", "S1"], ["Bleed valve doors", "Open inward, part of what GE calls a 'FOD-free core'", "S2"], ["Bleed offtakes", "Certification data tabulates bleed at the 4th, 7th and 10th compressor stages", "S4"]]}, {"id": "hpc", "name": "High-pressure compressor", "section": "Compressor", "summary": "9-stage compressor that brings overall pressure to 42:1.", "how": "Each stage is a row of rotating blades that add energy to the air followed by stationary vanes that turn it into pressure. The flow path narrows toward the rear as the air gets denser. High-pressure compressors typically use adjustable stator vanes in the early stages so the compressor works efficiently and avoids stall from idle to takeoff. Bleed air is also taken from the compressor for cabin air, anti-icing and cooling the turbines.", "facts": [["Stages", "9 in the -115B (the earlier GE90 had 10)", "S1"], ["Overall pressure ratio", "42:1 at maximum power (earlier variants 40:1)", "S2"], ["Driven by", "2-stage high-pressure turbine", "S4"]]}, {"id": "combustor", "name": "Combustor", "section": "Combustion", "summary": "Annular chamber where fuel burns in compressed air.", "how": "Compressed air from the HPC flows into a ring-shaped chamber where fuel is sprayed in and burned. Igniters light the fire on start; after that, combustion is self-sustaining. Much of the air bypasses the flame and cools the liner walls and dilutes the gas before it reaches the turbine, because the flame is hotter than the turbine metal can survive without cooling. Combustors are designed to keep emissions such as NOx low across the power range. A dual-annular design has two concentric rings of burners, so fuel can be staged between them to keep emissions low at different power settings; the model draws this as two rings of fuel nozzles feeding three liner walls.", "facts": [["Type", "Aircraft Commerce's owner's guide describes a dual annular combustor, 'two rings of annular burners', for the 110B/115B family", "S5"], ["Fuel and oil", "Certification data refers to the FAA type certificate data sheet E00049EN for fuel and oil specifications", "S4"]]}, {"id": "hpt", "name": "High-pressure turbine", "section": "Turbines", "summary": "2 air-cooled stages that drive the HP compressor.", "how": "The HPT sees the hottest, highest-pressure gas in the engine. It extracts the energy needed to turn the HP compressor. Modern HPT blades are cast from nickel superalloys, commonly as single crystals, carry ceramic thermal barrier coatings, and are hollow so that cooling air taken from the compressor flows through internal passages and out through small holes to form an insulating film.", "facts": [["Stages", "2, air-cooled", "S1"], ["Design change", "Growth engines use new materials and airfoils in the turbine, in particular 3-D aerodynamic HPT blades and vanes", "S5"]]}, {"id": "lpt", "name": "Low-pressure turbine", "section": "Turbines", "summary": "6 stages that power the fan and booster.", "how": "After the HPT the gas still holds a lot of energy. The LPT extracts it to drive the LP shaft, which runs through the centre of the HP shaft to the booster and the fan. Because the fan is large and turns relatively slowly, many turbine stages are needed. The flow path flares outward and blades get longer from stage to stage as the gas expands.", "facts": [["Stages", "6", "S4"], ["Design change", "Improved aerodynamic airfoils; same six-stage LPT as the standard engine", "S5"]]}, {"id": "core_nozzle", "name": "Core nozzle & tail cone", "section": "Exhaust", "summary": "Exit for the hot core gas, around a centre plug.", "how": "Gas leaving the LPT flows between the outer core nozzle and a centre plug (tail cone). The plug removes a turbulent dead zone behind the turbine and guides the flow as the passage narrows. On a high-bypass engine this hot stream is only a minority of the total thrust.", "facts": [["Engine length ends", "At the nozzle centre body", "S4"]]}, {"id": "bypass_duct", "name": "Nacelle & bypass duct", "section": "Exhaust", "summary": "Outer cowl and the channel carrying fan air around the core.", "how": "Most of the fan's air never enters the core. It flows through the annular duct between the core cowl and the nacelle and exits at the fan nozzle. Large turbofans typically build the thrust reverser into this section: panels slide aft and redirect the bypass flow forward after landing to help slow the aircraft. In this viewer, press Deploy reversers (or R): the aft cowl slides back to expose the cascade vanes, blocker doors swing across the duct, and the bypass air is turned forward through the vanes. The mechanism is schematic, not the GE90 installation's actual design.", "facts": [["Bypass ratio", "Sources differ: 9 in the Wikipedia data table, 7.2:1 in Aircraft Commerce's owner's guide", "S1/S5"], ["Thrust (sea level)", "115,300 lbf rated; certification takeoff rating 51,395 daN (115,540 lbf) for 5 minutes", "S2/S4"]]}, {"id": "lp_shaft", "name": "LP shaft", "section": "Shafts", "summary": "Links the LP turbine to the booster and fan.", "how": "The low-pressure shaft runs the full length of the engine through the middle of the HP shaft. It transmits the power of the LP turbine forward to the booster and fan. The two spools turn independently, so each compressor and turbine pair runs at its own best speed.", "facts": [["Layout", "Dual-rotor, axial-flow, high-bypass turbofan", "S4"], ["Life-limited shaft parts", "Include the forward fan shaft, mid fan shaft and cone shaft", "S5"]]}, {"id": "hp_shaft", "name": "HP shaft", "section": "Shafts", "summary": "Hollow shaft linking the HP turbine to the HP compressor.", "how": "The HP shaft connects the high-pressure turbine to the high-pressure compressor and spins faster than the LP shaft. A drive shaft taken from the HP spool commonly powers the accessory gearbox, and the starter turns the HP spool to begin engine start.", "facts": [["Connects", "2-stage HPT to 9-stage HPC", "S4"]]}, {"id": "gearbox", "name": "Accessory gearbox", "section": "Systems", "summary": "Gear train for generators, pumps and the starter.", "how": "The gearbox is driven mechanically by the engine and turns the accessories bolted to it. Besides the drives listed below, fuel and oil pumps and the starter are typically mounted here. Its position in this model is schematic; check the maintenance manual for the real layout.", "facts": [["Integrated drive generator", "120 kVA, drive ratio 0.7947, 181.3 kW (243 hp)", "S4"], ["Hydraulic pump", "Drive ratio 0.3783, 63.5 kW (85 hp)", "S4"], ["VSCF/PMG generator", "Drive ratio 2.4126, 43.3 kW (58 hp)", "S4"]]}, {"id": "pylon", "name": "Pylon mount", "section": "Systems", "summary": "Structure that attaches the engine to the wing.", "how": "The pylon carries thrust, weight and manoeuvre loads into the wing and routes fuel, electrics and bleed air between engine and aircraft. It is part of the airframe side of the installation, so details come from the aircraft manual. Shape here is schematic.", "facts": [["Dry engine weight", "8,761 kg (19,316 lb)", "S4"]]}], "sections": ["Inlet & Fan", "Compressor", "Combustion", "Turbines", "Exhaust", "Shafts", "Systems"], "glance": [["Length", "286.7 in (7,281 mm), spinner to tail cone", "S4"], ["Fan", "Single stage, 128 in diameter, 22 composite blades", "S1"], ["Stages", "1 fan / 4 booster / 9 HPC / 2 HPT / 6 LPT", "S4"], ["Thrust", "115,300 lbf rated; certified 115,540 lbf takeoff (5 min)", "S2/S4"], ["Overall pressure ratio", "42:1 at maximum power", "S2"], ["Dry weight", "8,761 kg (19,316 lb)", "S4"], ["Powers", "Boeing 777-200LR, 777-300ER, 777 Freighter", "S2"]], "about": "Overall length, fan diameter (128 in) and nacelle diameter (about 135 in) come from the sources below, and the stage counts match the certification data. Everything else is schematic: the axial position of each stage, the blade count in each row (apart from the 22 fan blades), blade shapes, the gearbox and the pylon. The combustor is drawn dual annular, as Aircraft Commerce describes for the 110B/115B family. The airflow animation is illustrative, not a flow simulation. The blue nacelle paint approximates the engines of United Airlines' current livery (shade approximate; no logos or lettering). Not for maintenance use.", "sources": {"S1": ["Wikipedia, General Electric GE90", "https://en.wikipedia.org/wiki/General_Electric_GE90"], "S2": ["GE Aerospace, GE90 engine family", "https://www.geaerospace.com/propulsion/commercial/ge90"], "S3": ["GE, The art of engineering the world's largest jet engine", "https://www.ge.com/news/reports/the-art-of-engineering-the-worlds-largest-jet-engine-shows-off-composite-curves"], "S4": ["EASA type certificate data sheet IM.E.002 (GE90)", "https://www.easa.europa.eu/nl/downloads/7799/en"], "S5": ["Aircraft Commerce, GE90 owner's and operator's guide, issue 84", "https://aircraft-commerce.com/wp-content/uploads/aircraft-commerce-docs1/Aircraft%20guides/GE90/ISSUE84_GE90_GUIDE.pdf"]}};</script>
 <script>// Small math helpers. Units throughout the model are inches.
 const M4 = {
   mul(a, b) {
@@ -426,8 +430,18 @@ function buildShell(mb, C) {
   addRevolve(mb, tube(66, 250, 40, COWL_OUT, COWL_IN), C.bypass_duct, { seg: 96 });
   // Nacelle aft of the fan case: fixed cowl, thrust-reverser section, aft cowl (small seams)
   addRevolve(mb, tube(74, 139.7, 20, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120 });
-  addRevolve(mb, tube(140, 215, 24, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120, extra: 1 });
-  addRevolve(mb, tube(215.3, 250, 12, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120 });
+  addRevolve(mb, tube(140, 250, 36, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120, extra: 1 });   // translating cowl
+  // Cascade vanes (fixed, normally hidden under the cowl): slanted louvre rings that turn the flow forward
+  for (let k = 0; k < 8; k++) {
+    const x = 146 + 5.2 * k, ri = NAC_IN(x) + 0.4, ro = NAC_OUT(x) - 0.7;
+    addRevolve(mb, [[x, ri], [x + 0.8, ri], [x - 2.2, ro], [x - 3.0, ro]], C.bypass_duct, { seg: 72, extra: 2 });
+  }
+  // Blocker doors: 12 plates, stowed along the duct wall, swung across the duct by the shader as the cowl slides
+  for (let i = 0; i < 12; i++) {
+    const a0 = 2 * Math.PI * i / 12 + 0.03;
+    addRevolve(mb, tube(148, 182, 6, x => NAC_IN(x) - 0.2, x => NAC_IN(x) - 0.8), C.bypass_duct,
+      { seg: 6, a0, a1: a0 + 0.46, caps: false, endcaps: true, extra: 3 });
+  }
   // Shafts: LP through the middle, HP around it
   addRevolve(mb, tube(40, 250, 12, () => 3.9, () => 3.1), C.lp_shaft, { seg: 32 });
   addRevolve(mb, tube(104, 205, 10, () => 7.4, () => 6.6), C.hp_shaft, { seg: 40 });
@@ -435,7 +449,8 @@ function buildShell(mb, C) {
   addRevolve(mb, [[88, 28.0], [126, 28.0], [130, 30], [128, 34], [92, 34], [88, 31]], C.gearbox,
     { seg: 16, a0: Math.PI - 0.5, a1: Math.PI + 0.5, caps: false, endcaps: true });
   // Pylon (schematic)
-  addExtrude(mb, [[78, 66.4], [212, 62.2], [214, 82], [180, 88], [120, 86], [84, 76]], 4.5, C.pylon);
+  const pyBottom = [84, 110, 140, 170, 200, 212].map(x => [x, NAC_OUT(x) - 0.5]);   // sits on the nacelle skin, not inside the duct
+  addExtrude(mb, pyBottom.concat([[214, 82], [180, 88], [120, 86], [84, 76]]), 4.5, C.pylon);
 }
 
 function buildEngine(C) {
@@ -447,12 +462,21 @@ function buildEngine(C) {
 const SH = {};
 SH.engineVS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec4 aInfo;
-uniform mat4 uVP; uniform vec2 uExp[24]; uniform float uExplode, uSpinLP, uSpinHP, uCutC, uCutH;
+uniform mat4 uVP; uniform vec2 uExp[24]; uniform float uExplode, uSpinLP, uSpinHP, uCutC, uCutH, uRev;
 out vec3 vPos; out vec3 vN; flat out int vComp; flat out float vCap; out float vExtra; out float vR;
 mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
 void main(){
   vec3 p=aPos, n=aN; int comp=int(aInfo.x+.5); float cap=aInfo.z;
   if(cap!=0.){ float a=uCutC+cap*uCutH; p=vec3(aPos.x, aPos.y*cos(a), aPos.y*sin(a)); n=cap*vec3(0.,sin(a),-cos(a)); }
+  float ex=aInfo.w;
+  if(ex>.5 && ex<1.5){ p.x+=uRev*40.; }                      // translating cowl slides aft
+  else if(ex>2.5 && ex<3.5){                                    // blocker door swings about its hinge
+    float r=length(p.yz); vec2 dr=r>1e-4 ? p.yz/r : vec2(1.,0.);
+    float al=uRev*1.5, c=cos(al), s=sin(al);
+    vec2 l=vec2(p.x-148., r-64.4), q=vec2(l.x*c+l.y*s, -l.x*s+l.y*c);
+    float nr=dot(n.yz,dr); vec2 nt=n.yz-dr*nr, nn=vec2(n.x*c+nr*s, -n.x*s+nr*c);
+    p=vec3(148.+uRev*40.+q.x, dr*(64.4+q.y)); n=vec3(nn.x, dr*nn.y+nt);
+  }
   if(aInfo.y>.5){ mat3 R=rotX(aInfo.y<1.5?uSpinLP:uSpinHP); p=R*p; n=R*n; }
   vec2 e=uExp[comp]; p.x+=e.x*uExplode; p.yz*=(1.+e.y*uExplode);
   vR=length(aPos.yz); vPos=p; vN=n; vComp=comp; vCap=cap; vExtra=aInfo.w;
@@ -462,7 +486,7 @@ void main(){
 SH.engineFS = `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vN; flat in int vComp; flat in float vCap; in float vExtra; in float vR;
-uniform vec3 uCam; uniform float uCutC, uCutH, uThermal, uMode, uTime; uniform int uSel, uHov, uFan, uPaint1, uPaint2; uniform float uLivery;
+uniform vec3 uCam; uniform float uCutC, uCutH, uThermal, uMode, uTime; uniform int uSel, uHov, uFan, uPaint1, uPaint2; uniform float uLivery, uRev;
 uniform vec4 uMatA[24]; uniform vec4 uMatB[24];
 out vec4 o;
 const float PI=3.14159265;
@@ -478,16 +502,21 @@ vec3 env(vec3 r, float rough){
 void main(){
   float ang=atan(vPos.z,vPos.y), d=abs(mod(ang-uCutC+PI,2.*PI)-PI);
   vec4 A=uMatA[vComp], B=uMatB[vComp];
-  if(uCutH>.02 && B.z<.5 && vCap==0. && d<uCutH) discard;
+  bool door=vExtra>2.5 && vExtra<3.5;
+  float dn=fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));   // dither noise
+  bool showDoor = door && dn < smoothstep(.05,.45,uRev);                              // doors fade into the cutaway as they deploy
+  if(uCutH>.02 && B.z<.5 && vCap==0. && d<uCutH && !showDoor) discard;
   if(uMode>.5){ o=vec4(float(vComp)/255.,0.,0.,1.); return; }
   vec3 N=normalize(vN), V=normalize(uCam-vPos); bool back=false;
   if(dot(N,V)<0.){ N=-N; back=true; }
   vec3 base=A.rgb; float metal=A.a, rough=B.x;
   if(vComp==uFan && vExtra>=0. && vExtra<.075){ base=vec3(.62,.63,.66); metal=1.; rough=.28; }
-  if(uLivery>.5 && vCap==0. && (vComp==uPaint1||vComp==uPaint2) && vR>45.){
+  if(uLivery>.5 && vCap==0. && (vComp==uPaint1||vComp==uPaint2) && vR>45. && vExtra<1.5){
     vec3 rd=normalize(vec3(0.,vPos.y,vPos.z));
     if(dot(normalize(vN),rd)>.25){ base=vec3(.0016,.0125,.105); metal=0.; rough=.3; }   // gloss blue paint, outer skin only
   }
+  if(vExtra>1.5 && vExtra<2.5){ base=vec3(.07,.075,.085); metal=1.; rough=.45; }        // cascade vanes: dark steel
+  if(door){ float k=smoothstep(0.,.3,uRev); base=mix(A.rgb,vec3(.45,.47,.52),k); metal=mix(A.a,1.,k); rough=mix(B.x,.4,k); }   // flush with the wall when stowed                                // blocker doors
   if(vCap!=0.){ base=mix(base*1.1, vec3(1.,.70,.26), .62); metal=0.; rough=.7; }
   vec3 L1=normalize(vec3(-.4,.8,.5)), L2=normalize(vec3(.7,.1,-.4));
   float nv=max(dot(N,V),0.);
@@ -544,7 +573,7 @@ const CORE_HUB = TL([[34, 19.5], [66, 14], [98, 15], [104, 11.7], [162, 13], [16
   [208, 13.9], [209, 13.2], [252, 22.5], [262, 13.7], [275, 6], [286.7, 0.6], [345, 0.6]]);
 const BYP_LO = x => x < 66 ? 24 : x <= 250 ? COWL_OUT(x) + 0.6 : 37.8;
 const BYP_HI = x => x < 74 ? 63.2 : x <= 250 ? NAC_IN(x) - 0.8 : 54;
-const CORE_SHARE = 0.22, X_END = 340, X_START = -70;
+const CORE_SHARE = 0.22, X_END = 340, X_START = -70, DOOR_X = 186, CASC_R = 65.0;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 function laneR(x, f) {
@@ -568,7 +597,7 @@ function laneColor(x, f) {
 }
 
 class Airflow {
-  constructor(n = 380, K = 8) {
+  constructor(n = 640, K = 8) {
     this.n = n; this.K = K; this.p = [];
     for (let i = 0; i < n; i++) this.p.push(this.spawn(true));
     this.data = new Float32Array(n * K * 2 * 11);
@@ -580,32 +609,53 @@ class Airflow {
     }
   }
   spawn(scatter) {
+    // ~45% of particles follow the cutaway window (th in -1..1 of its half-width, so the window stays full when the
+    // slider moves); the rest are spread all the way round the axis (th in -PI..PI) and show up wherever the skin is open.
+    const w = Math.random() < 0.45;
     return { x: scatter ? X_START + Math.random() * (X_END - X_START) : X_START - Math.random() * 20,
-      f: Math.random(), th: (Math.random() - 0.5) * 1.1, k: 0.85 + 0.3 * Math.random() };
+      f: Math.random(), k: 0.85 + 0.3 * Math.random(),
+      w, th: (Math.random() * 2 - 1) * (w ? 1 : Math.PI),
+      m: 0, g: Math.random(), h: Math.random(), rx: 0, rr: 0, dx: 0, dr: 0 };
   }
-  step(dt, rate) {
+  step(dt, rate, rev = 0) {
+    const blocked = sstep(0.3, 0.95, rev);
     for (let i = 0; i < this.n; i++) {
       const p = this.p[i];
-      p.x += laneSpeed(p.x, p.f) * p.k * dt * rate;
-      if (p.x > X_END) this.p[i] = this.spawn(false);
+      if (p.m === 0) {
+        const nx = p.x + laneSpeed(p.x, p.f) * p.k * dt * rate;
+        if (p.f >= CORE_SHARE && blocked > 0.01 && p.g < blocked && p.x < DOOR_X && nx >= DOOR_X) {
+          p.m = 1; p.rx = DOOR_X; p.rr = laneR(DOOR_X, p.f);            // hits a blocker door
+          const dx = 148 + 30 * p.h - p.rx, dr = CASC_R - p.rr, l = Math.hypot(dx, dr);
+          p.dx = dx / l; p.dr = dr / l;                                   // heads for the cascade vanes
+        }
+        p.x = nx;
+        if (p.x > X_END) this.p[i] = this.spawn(false);
+      } else {
+        const sp = 105 * p.k * dt * rate;
+        if (p.rr < CASC_R) { p.rx += p.dx * sp; p.rr += p.dr * sp; }
+        else { p.rx -= 0.93 * sp * 1.25; p.rr += 0.37 * sp * 1.25; }       // vanes turn it forward
+        if (p.rx < -90 || p.rr > 150) this.p[i] = this.spawn(false);
+      }
     }
   }
-  fill(thc) {
+  fill(thc, cutH) {
     const K = this.K, d = this.data;
     let o = 0;
     const pts = [];
     for (let i = 0; i < this.n; i++) {
-      const p = this.p[i], th = thc + p.th, c = Math.cos(th), s = Math.sin(th);
-      const step = laneSpeed(p.x, p.f) * 0.022;
+      const p = this.p[i], th = thc + (p.w ? p.th * cutH * 0.92 : p.th), c = Math.cos(th), s = Math.sin(th);
       pts.length = 0;
-      for (let k = 0; k < K; k++) {
-        const x = p.x - k * step, r = laneR(x, p.f);
-        pts.push([x, r * c, r * s]);
+      if (p.m === 1) {
+        const rv = p.rr < CASC_R ? [p.dx, p.dr] : [-0.93, 0.37], st = 105 * 0.022;
+        for (let k = 0; k < K; k++) { const x = p.rx - rv[0] * k * st, r = p.rr - rv[1] * k * st; pts.push([x, r * c, r * s]); }
+      } else {
+        const step = laneSpeed(p.x, p.f) * 0.022;
+        for (let k = 0; k < K; k++) { const x = p.x - k * step, r = laneR(x, p.f); pts.push([x, r * c, r * s]); }
       }
       for (let k = 0; k < K; k++) {
         const a = pts[Math.max(0, k - 1)], b = pts[Math.min(K - 1, k + 1)];
-        const t = V3.norm(V3.sub(a, b)), col = laneColor(pts[k][0], p.f);
-        const al = Math.pow(1 - k / K, 1.6) * 0.8 * (pts[k][0] < -60 ? 0 : 1);
+        const t = V3.norm(V3.sub(a, b)), col = p.m === 1 ? [0.55, 0.95, 1.0] : laneColor(pts[k][0], p.f);
+        const al = Math.pow(1 - k / K, 1.6) * (p.m === 1 ? 1.0 : 0.8) * (pts[k][0] < -60 ? 0 : 1);
         for (const side of [-1, 1]) {
           d[o++] = pts[k][0]; d[o++] = pts[k][1]; d[o++] = pts[k][2];
           d[o++] = t[0]; d[o++] = t[1]; d[o++] = t[2];
@@ -638,7 +688,7 @@ const THETA_C = Math.PI / 2;
 
 const S = {   // UI/animation state
   yaw: -0.62, pitch: 0.3, dist: 560, gy: -0.62, gp: 0.3, gd: 560, tgt: [143, 0, 0],
-  sel: -1, hov: -1, air: true, spin: true, thermal: true, livery: true, speed: 1, explode: 0, cutH: rad(45),
+  sel: -1, hov: -1, air: true, spin: true, thermal: true, livery: true, rev: 0, revT: 0, speed: 1, explode: 0, cutH: rad(45),
   spLP: 0, spHP: 0, t: 0, rs: 1,
 };
 const canvas = document.getElementById('gl');
@@ -760,6 +810,10 @@ const UI = {
     canvas.style.cursor = id > 0 ? 'pointer' : 'grab';
   },
   overlay() {   // label anchored to the selected part
+    const bd = $('revbadge');
+    if (S.revT === 1 && S.rev > 0.97) { bd.textContent = 'REVERSE THRUST DEPLOYED'; bd.style.display = 'block'; }
+    else if (S.rev > 0.02 || S.revT) { bd.textContent = S.revT ? 'DEPLOYING...' : 'STOWING...'; bd.style.display = 'block'; }
+    else bd.style.display = 'none';
     const lab = $('callout');
     if (S.sel < 1 || !cent[S.sel]) { lab.style.display = 'none'; return; }
     const c = cent[S.sel], e = EXPL[G.components[S.sel - 1].id];
@@ -822,10 +876,12 @@ const UI = {
 $('search').addEventListener('input', UI.buildList);
 const bindToggle = (id, key) => { const n = $(id); n.addEventListener('change', () => { S[key] = n.checked; }); };
 bindToggle('tAir', 'air'); bindToggle('tSpin', 'spin'); bindToggle('tHeat', 'thermal'); bindToggle('tLiv', 'livery');
+const toggleRev = () => { S.revT = S.revT ? 0 : 1; $('bRev').classList.toggle('on', !!S.revT); $('bRev').textContent = S.revT ? 'Stow reversers' : 'Deploy reversers'; };
+$('bRev').addEventListener('click', toggleRev);
 $('tSpeed').addEventListener('input', e => { S.speed = +e.target.value; });
 $('tExplode').addEventListener('input', e => { S.explode = +e.target.value; });
 $('tCut').addEventListener('input', e => { S.cutH = rad(+e.target.value / 2); });
-const VIEWS = { reset: [-0.62, 0.3, 560], front: [-Math.PI / 2, 0.04, 520], side: [0, 0.05, 560], top: [0, 1.45, 560], rear: [Math.PI / 2 + 0.25, 0.18, 520] };
+const VIEWS = { reset: [-0.62, 0.3, 560], front: [-Math.PI / 2, 0.04, 520], side: [0, 0.05, 650], top: [0, 1.45, 560], rear: [Math.PI / 2 + 0.25, 0.18, 520] };
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
   const v = VIEWS[b.dataset.view]; S.gy = v[0]; S.gp = v[1]; S.gd = v[2]; S.tgt = [143, 0, 0];
   if (b.dataset.view === 'reset') { S.explode = 0; $('tExplode').value = 0; }
@@ -836,6 +892,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { UI.select(S.sel < 1 ? 1 : S.sel % n + 1); e.preventDefault(); }
   if (e.key === 'ArrowUp') { UI.select(S.sel < 1 ? n : (S.sel + n - 2) % n + 1); e.preventDefault(); }
   if (e.key === 'Escape') UI.select(-1);
+  if (e.key === 'r' || e.key === 'R') toggleRev();
 });
 UI.buildList(); UI.showWelcome();
 window.__ge90 = { S, UI, pick, cent, tris: mb.i.length / 3, verts: mb.n, comps: G.components.map(c => c.id) };
@@ -849,7 +906,7 @@ function setEngineUniforms(mode) {
   gl.uniform4fv(p.u('uMatA[0]'), matA); gl.uniform4fv(p.u('uMatB[0]'), matB);
   gl.uniform1f(p.u('uExplode'), S.explode); gl.uniform1f(p.u('uSpinLP'), S.spLP); gl.uniform1f(p.u('uSpinHP'), S.spHP);
   gl.uniform1f(p.u('uCutC'), THETA_C); gl.uniform1f(p.u('uCutH'), S.cutH);
-  gl.uniform3fv(p.u('uCam'), camPos); gl.uniform1f(p.u('uThermal'), S.thermal ? 1 : 0); gl.uniform1f(p.u('uLivery'), S.livery ? 1 : 0);
+  gl.uniform3fv(p.u('uCam'), camPos); gl.uniform1f(p.u('uThermal'), S.thermal ? 1 : 0); gl.uniform1f(p.u('uLivery'), S.livery ? 1 : 0); gl.uniform1f(p.u('uRev'), S.rev);
   gl.uniform1i(p.u('uPaint1'), C.fan_case); gl.uniform1i(p.u('uPaint2'), C.bypass_duct);
   gl.uniform1f(p.u('uMode'), mode); gl.uniform1f(p.u('uTime'), S.t);
   gl.uniform1i(p.u('uSel'), S.sel); gl.uniform1i(p.u('uHov'), S.hov); gl.uniform1i(p.u('uFan'), C.fan_blades);
@@ -870,7 +927,7 @@ function drawScene() {
   gl.depthMask(true); gl.disable(gl.BLEND);
   drawEngine(0);
   if (S.air && S.explode < 0.05) {
-    const n = air.fill(THETA_C);
+    const n = air.fill(THETA_C, S.cutH);
     gl.bindBuffer(gl.ARRAY_BUFFER, abuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, air.data, 0, n);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     gl.useProgram(pAir); gl.uniformMatrix4fv(pAir.u('uVP'), false, VP);
@@ -930,7 +987,8 @@ function frame(now) {
   S.yaw += (S.gy - S.yaw) * Math.min(1, dt * 8); S.pitch += (S.gp - S.pitch) * Math.min(1, dt * 8);
   S.dist += (S.gd - S.dist) * Math.min(1, dt * 8);
   if (S.spin) { S.spLP -= dt * 2.4 * S.speed; S.spHP -= dt * 5.5 * S.speed; }
-  if (S.air) air.step(dt, S.speed);
+  S.rev += clamp(S.revT - S.rev, -dt * 0.6, dt * 0.6);
+  if (S.air) air.step(dt, S.speed, S.rev);
   camera();
   if (pending && now - lastPick > 80) {
     const r = canvas.getBoundingClientRect(); lastPick = now;
