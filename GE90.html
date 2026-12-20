@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GE90-115B Engine Inspector</title>
+<style>:root{--bg:#0c0f14;--panel:#141a22;--line:#222b37;--fg:#e6eaf0;--mut:#8995a5;--acc:#4aa3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Ubuntu,Roboto,sans-serif;overflow:hidden}
+#app{display:flex;height:100vh}
+aside{background:var(--panel);flex:none;display:flex;flex-direction:column;min-height:0}
+#left{width:250px;border-right:1px solid var(--line)}
+#right{width:400px;border-left:1px solid var(--line);padding:16px 18px;overflow-y:auto}
+h2{margin:14px 14px 8px;font-size:15px}
+#search{margin:0 12px 10px;padding:8px 10px;background:#1b232d;border:1px solid var(--line);border-radius:7px;color:var(--fg);outline:none}
+#search:focus{border-color:var(--acc)}
+#list{flex:1;overflow-y:auto;padding:0 8px 12px}
+.sechead{margin:12px 6px 4px;font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.item{padding:6px 10px;border-radius:6px;cursor:pointer}
+.item:hover{background:#1c2632}.item.on{background:#27405f}
+#stage{flex:1;position:relative;min-width:0;background:radial-gradient(120% 90% at 50% 40%,#161d28,#0a0d12)}
+#toolbar{position:absolute;z-index:3;top:10px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--mut);background:rgba(20,26,34,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+#toolbar label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#toolbar input[type=range]{width:96px;accent-color:var(--acc)}
+.grp{margin-left:auto;display:flex;gap:4px}
+button{background:#1d2733;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+button:hover{background:#27405f}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#callout{position:absolute;display:none;pointer-events:none;z-index:2}
+#callout span{position:absolute;left:18px;top:-30px;white-space:nowrap;background:rgba(10,14,20,.88);border:1px solid var(--acc);border-radius:6px;padding:3px 9px;font-size:12px}
+#callout:before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(74,163,255,.3)}
+#tip{position:absolute;display:none;pointer-events:none;z-index:4;background:rgba(10,14,20,.92);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px}
+#fps{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--mut)}
+#hint{position:absolute;left:12px;bottom:8px;font-size:11px;color:var(--mut)}
+#nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--bg);z-index:9;text-align:center;padding:30px}
+#sec{color:var(--acc);font-size:11px;font-weight:700;letter-spacing:.08em}
+h1{margin:2px 0 8px;font-size:22px;line-height:1.2}
+h4{margin:16px 0 4px;color:var(--acc);font-size:11px;letter-spacing:.08em}
+#body p{margin:0 0 8px}.sum{font-weight:600}.note{color:var(--mut);font-size:13px}
+.fact{margin:0 0 4px}.k{color:var(--mut)}.src{color:var(--mut);font-size:12px}
+.srcrow{font-size:13px;margin:2px 0}a{color:#7ab8ff}
+@media (max-width:1100px){#right{width:320px}#left{width:200px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="left">
+    <h2>Components</h2>
+    <input id="search" type="text" placeholder="Search parts, facts..." autocomplete="off">
+    <div id="list"></div>
+  </aside>
+  <main id="stage">
+    <div id="toolbar">
+      <label><input type="checkbox" id="tAir" checked> Airflow</label>
+      <label><input type="checkbox" id="tSpin" checked> Spin</label>
+      <label><input type="checkbox" id="tHeat" checked> Heat glow</label>
+      <label>Speed <input type="range" id="tSpeed" min="0.1" max="3" step="0.1" value="1"></label>
+      <label>Explode <input type="range" id="tExplode" min="0" max="1" step="0.01" value="0"></label>
+      <label>Cutaway <input type="range" id="tCut" min="0" max="240" step="1" value="124"></label>
+      <span class="grp"><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button><button data-view="rear">Rear</button><button data-view="reset">Reset</button></span>
+    </div>
+    <canvas id="gl"></canvas>
+    <div id="callout"><span></span></div>
+    <div id="tip"></div>
+    <div id="fps"></div>
+    <div id="hint">Drag: rotate &nbsp; Right-drag: pan &nbsp; Wheel: zoom &nbsp; Click: inspect &nbsp; Up/Down: step</div>
+    <div id="nogl">This viewer needs a browser with WebGL2 (any recent Firefox or Chrome).</div>
+  </main>
+  <aside id="right">
+    <div id="sec"></div>
+    <h1 id="title"></h1>
+    <div id="body"></div>
+  </aside>
+</div>
+<script>window.GE90 = {"components": [{"id": "spinner", "name": "Spinner (nose cone)", "section": "Inlet & Fan", "summary": "Rotating nose cone that guides air into the fan.", "how": "The spinner is bolted to the front of the fan disk and turns with it. Its cone shape feeds air smoothly toward the blade roots, and on many engines it sheds ice that would otherwise build up on a stationary surface. Spinners are commonly painted with a spiral so ground crew can see at a glance that the fan is turning.", "facts": [["Engine length", "7,281 mm (286.7 in), measured from the fan spinner to the nozzle centre body", "S4"]]}, {"id": "fan_disk", "name": "Fan disk & hub", "section": "Inlet & Fan", "summary": "Heavy forged hub that holds the fan blades and drives them.", "how": "The fan blades slot into the disk through dovetail-shaped roots. The disk carries the enormous centrifugal load of the blades and is connected to the LP shaft, which delivers power from the low-pressure turbine at the rear of the engine.", "facts": [["Fan shaft alloy", "GE1014 steel alloy, noted as new to aircraft engines when introduced", "S1"], ["Shaft strength", "The -115B fan shaft had to be stronger than the earlier engine's and uses a new alloy", "S5"]]}, {"id": "fan_blades", "name": "Fan blades", "section": "Inlet & Fan", "summary": "22 wide-chord composite blades that make most of the thrust.", "how": "The fan accelerates a very large mass of air a modest amount. Most of it bypasses the core and leaves through the fan nozzle, which is far more fuel-efficient than accelerating a small mass of air a lot, and is why modern high-bypass engines are quieter. Wide, swept blades keep the tip airflow efficient at high speed.", "facts": [["Blade count", "22", "S3"], ["Material", "Carbon-fibre composite (epoxy and carbon fibre) with a titanium leading edge", "S3"], ["Size", "About 4 ft (1.2 m) long and under 50 lb (23 kg) each", "S1"], ["Fan diameter", "128 in (about 3.3 m)", "S1"], ["Why composite", "GE cites double the strength at one third the weight of titanium blades", "S2"], ["Firsts", "First commercial engine with composite fan blades; FAA certified in February 1995", "S2"], ["Manufacture", "Largely manual layup at a CFAN joint venture in San Marcos, Texas; early yield about 30%, later about 97%", "S3"]]}, {"id": "fan_case", "name": "Inlet cowl & fan case", "section": "Inlet & Fan", "summary": "Nacelle lip and the ring that wraps the fan.", "how": "The inlet lip is shaped to feed the fan evenly in crosswinds and at high angles of attack, and is usually anti-iced with hot air. Behind it, the fan case surrounds the blade tips with a small clearance and doubles as the containment structure designed to catch a blade if one were released. Acoustic liner panels in the inlet and duct absorb fan noise.", "facts": [["Maximum diameter", "135 in", "S2"], ["Envelope", "Width 3,769 mm (148.4 in), height 3,926 mm (154.6 in), including accessories", "S4"]]}, {"id": "fan_ogv", "name": "Fan outlet guide vanes", "section": "Inlet & Fan", "summary": "Fixed vanes that straighten the swirling bypass air.", "how": "Air leaves the fan spinning around the axis. The outlet guide vanes remove that swirl so the bypass stream's energy goes into forward thrust. They also act as struts tying the fan case to the core, and their spacing is tuned to reduce noise.", "facts": [["Fan stages", "1 (single-stage fan)", "S4"]]}, {"id": "booster", "name": "Booster (LP compressor)", "section": "Compressor", "summary": "4-stage low-pressure compressor on the LP shaft.", "how": "The inner part of the fan flow enters the core and passes through the booster, which is mounted on the same LP spool as the fan. It raises pressure before the air reaches the high-pressure compressor. Bleed valves between the compressors vent air at low power to keep the compressors stable.", "facts": [["Stages", "4 in the -115B (earlier GE90 models had 3)", "S1"], ["Bleed valve doors", "Open inward, part of what GE calls a 'FOD-free core'", "S2"], ["Bleed offtakes", "Certification data tabulates bleed at the 4th, 7th and 10th compressor stages", "S4"]]}, {"id": "hpc", "name": "High-pressure compressor", "section": "Compressor", "summary": "9-stage compressor that brings overall pressure to 42:1.", "how": "Each stage is a row of rotating blades that add energy to the air followed by stationary vanes that turn it into pressure. The flow path narrows toward the rear as the air gets denser. High-pressure compressors typically use adjustable stator vanes in the early stages so the compressor works efficiently and avoids stall from idle to takeoff. Bleed air is also taken from the compressor for cabin air, anti-icing and cooling the turbines.", "facts": [["Stages", "9 in the -115B (the earlier GE90 had 10)", "S1"], ["Overall pressure ratio", "42:1 at maximum power (earlier variants 40:1)", "S2"], ["Driven by", "2-stage high-pressure turbine", "S4"]]}, {"id": "combustor", "name": "Combustor", "section": "Combustion", "summary": "Annular chamber where fuel burns in compressed air.", "how": "Compressed air from the HPC flows into a ring-shaped chamber where fuel is sprayed in and burned. Igniters light the fire on start; after that, combustion is self-sustaining. Much of the air bypasses the flame and cools the liner walls and dilutes the gas before it reaches the turbine, because the flame is hotter than the turbine metal can survive without cooling. Combustors are designed to keep emissions such as NOx low across the power range. A dual-annular design has two concentric rings of burners, so fuel can be staged between them to keep emissions low at different power settings; the model draws this as two rings of fuel nozzles feeding three liner walls.", "facts": [["Type", "Aircraft Commerce's owner's guide describes a dual annular combustor, 'two rings of annular burners', for the 110B/115B family", "S5"], ["Fuel and oil", "Certification data refers to the FAA type certificate data sheet E00049EN for fuel and oil specifications", "S4"]]}, {"id": "hpt", "name": "High-pressure turbine", "section": "Turbines", "summary": "2 air-cooled stages that drive the HP compressor.", "how": "The HPT sees the hottest, highest-pressure gas in the engine. It extracts the energy needed to turn the HP compressor. Modern HPT blades are cast from nickel superalloys, commonly as single crystals, carry ceramic thermal barrier coatings, and are hollow so that cooling air taken from the compressor flows through internal passages and out through small holes to form an insulating film.", "facts": [["Stages", "2, air-cooled", "S1"], ["Design change", "Growth engines use new materials and airfoils in the turbine, in particular 3-D aerodynamic HPT blades and vanes", "S5"]]}, {"id": "lpt", "name": "Low-pressure turbine", "section": "Turbines", "summary": "6 stages that power the fan and booster.", "how": "After the HPT the gas still holds a lot of energy. The LPT extracts it to drive the LP shaft, which runs through the centre of the HP shaft to the booster and the fan. Because the fan is large and turns relatively slowly, many turbine stages are needed. The flow path flares outward and blades get longer from stage to stage as the gas expands.", "facts": [["Stages", "6", "S4"], ["Design change", "Improved aerodynamic airfoils; same six-stage LPT as the standard engine", "S5"]]}, {"id": "core_nozzle", "name": "Core nozzle & tail cone", "section": "Exhaust", "summary": "Exit for the hot core gas, around a centre plug.", "how": "Gas leaving the LPT flows between the outer core nozzle and a centre plug (tail cone). The plug removes a turbulent dead zone behind the turbine and guides the flow as the passage narrows. On a high-bypass engine this hot stream is only a minority of the total thrust.", "facts": [["Engine length ends", "At the nozzle centre body", "S4"]]}, {"id": "bypass_duct", "name": "Nacelle & bypass duct", "section": "Exhaust", "summary": "Outer cowl and the channel carrying fan air around the core.", "how": "Most of the fan's air never enters the core. It flows through the annular duct between the core cowl and the nacelle and exits at the fan nozzle. Large turbofans typically build the thrust reverser into this section: panels slide aft and redirect the bypass flow forward after landing to help slow the aircraft.", "facts": [["Bypass ratio", "Sources differ: 9 in the Wikipedia data table, 7.2:1 in Aircraft Commerce's owner's guide", "S1/S5"], ["Thrust (sea level)", "115,300 lbf rated; certification takeoff rating 51,395 daN (115,540 lbf) for 5 minutes", "S2/S4"]]}, {"id": "lp_shaft", "name": "LP shaft", "section": "Shafts", "summary": "Links the LP turbine to the booster and fan.", "how": "The low-pressure shaft runs the full length of the engine through the middle of the HP shaft. It transmits the power of the LP turbine forward to the booster and fan. The two spools turn independently, so each compressor and turbine pair runs at its own best speed.", "facts": [["Layout", "Dual-rotor, axial-flow, high-bypass turbofan", "S4"], ["Life-limited shaft parts", "Include the forward fan shaft, mid fan shaft and cone shaft", "S5"]]}, {"id": "hp_shaft", "name": "HP shaft", "section": "Shafts", "summary": "Hollow shaft linking the HP turbine to the HP compressor.", "how": "The HP shaft connects the high-pressure turbine to the high-pressure compressor and spins faster than the LP shaft. A drive shaft taken from the HP spool commonly powers the accessory gearbox, and the starter turns the HP spool to begin engine start.", "facts": [["Connects", "2-stage HPT to 9-stage HPC", "S4"]]}, {"id": "gearbox", "name": "Accessory gearbox", "section": "Systems", "summary": "Gear train for generators, pumps and the starter.", "how": "The gearbox is driven mechanically by the engine and turns the accessories bolted to it. Besides the drives listed below, fuel and oil pumps and the starter are typically mounted here. Its position in this model is schematic; check the maintenance manual for the real layout.", "facts": [["Integrated drive generator", "120 kVA, drive ratio 0.7947, 181.3 kW (243 hp)", "S4"], ["Hydraulic pump", "Drive ratio 0.3783, 63.5 kW (85 hp)", "S4"], ["VSCF/PMG generator", "Drive ratio 2.4126, 43.3 kW (58 hp)", "S4"]]}, {"id": "pylon", "name": "Pylon mount", "section": "Systems", "summary": "Structure that attaches the engine to the wing.", "how": "The pylon carries thrust, weight and manoeuvre loads into the wing and routes fuel, electrics and bleed air between engine and aircraft. It is part of the airframe side of the installation, so details come from the aircraft manual. Shape here is schematic.", "facts": [["Dry engine weight", "8,761 kg (19,316 lb)", "S4"]]}], "sections": ["Inlet & Fan", "Compressor", "Combustion", "Turbines", "Exhaust", "Shafts", "Systems"], "glance": [["Length", "286.7 in (7,281 mm), spinner to tail cone", "S4"], ["Fan", "Single stage, 128 in diameter, 22 composite blades", "S1"], ["Stages", "1 fan / 4 booster / 9 HPC / 2 HPT / 6 LPT", "S4"], ["Thrust", "115,300 lbf rated; certified 115,540 lbf takeoff (5 min)", "S2/S4"], ["Overall pressure ratio", "42:1 at maximum power", "S2"], ["Dry weight", "8,761 kg (19,316 lb)", "S4"], ["Powers", "Boeing 777-200LR, 777-300ER, 777 Freighter", "S2"]], "about": "Overall length, fan diameter (128 in) and nacelle diameter (about 135 in) come from the sources below, and the stage counts match the certification data. Everything else is schematic: the axial position of each stage, the blade count in each row (apart from the 22 fan blades), blade shapes, the gearbox and the pylon. The combustor is drawn dual annular, as Aircraft Commerce describes for the 110B/115B family. The airflow animation is illustrative, not a flow simulation. Not for maintenance use.", "sources": {"S1": ["Wikipedia, General Electric GE90", "https://en.wikipedia.org/wiki/General_Electric_GE90"], "S2": ["GE Aerospace, GE90 engine family", "https://www.geaerospace.com/propulsion/commercial/ge90"], "S3": ["GE, The art of engineering the world's largest jet engine", "https://www.ge.com/news/reports/the-art-of-engineering-the-worlds-largest-jet-engine-shows-off-composite-curves"], "S4": ["EASA type certificate data sheet IM.E.002 (GE90)", "https://www.easa.europa.eu/nl/downloads/7799/en"], "S5": ["Aircraft Commerce, GE90 owner's and operator's guide, issue 84", "https://aircraft-commerce.com/wp-content/uploads/aircraft-commerce-docs1/Aircraft%20guides/GE90/ISSUE84_GE90_GUIDE.pdf"]}};</script>
+<script>// Small math helpers. Units throughout the model are inches.
+const M4 = {
+  mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      o[c * 4 + r] = s;
+    }
+    return o;
+  },
+  persp(fovy, asp, n, f) {
+    const t = 1 / Math.tan(fovy / 2), o = new Float32Array(16);
+    o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f);
+    return o;
+  },
+  look(e, c, u) {
+    const z = V3.norm(V3.sub(e, c)), x = V3.norm(V3.cross(u, z)), y = V3.cross(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+      -V3.dot(x, e), -V3.dot(y, e), -V3.dot(z, e), 1]);
+  },
+};
+const V3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rad = d => d * Math.PI / 180;
+
+// Table interpolation: smooth (monotone-ish Hermite) or linear.
+function interp(t, x, lin) {
+  const n = t.length;
+  if (x <= t[0][0]) return t[0][1];
+  if (x >= t[n - 1][0]) return t[n - 1][1];
+  let i = 1;
+  while (t[i][0] < x) i++;
+  const x0 = t[i - 1][0], x1 = t[i][0], y0 = t[i - 1][1], y1 = t[i][1], h = x1 - x0, u = (x - x0) / h;
+  if (lin) return y0 + (y1 - y0) * u;
+  const slope = k => k === 0 ? (t[1][1] - t[0][1]) / (t[1][0] - t[0][0])
+    : k === n - 1 ? (t[n - 1][1] - t[n - 2][1]) / (t[n - 1][0] - t[n - 2][0])
+      : (t[k + 1][1] - t[k - 1][1]) / (t[k + 1][0] - t[k - 1][0]);
+  const m0 = slope(i - 1) * h, m1 = slope(i) * h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * m1;
+}
+const TS = t => x => interp(t, x, false);   // smooth table function
+const TL = t => x => interp(t, x, true);    // linear table function
+
+// Mesh builder. Vertex = pos(3) normal(3) info(4): [component, spin, capSide, extra]
+class MB {
+  constructor() { this.v = []; this.i = []; this.n = 0; }
+  add(p, nr, inf) {
+    this.v.push(p[0], p[1], p[2], nr[0], nr[1], nr[2], inf[0], inf[1], inf[2], inf[3]);
+    return this.n++;
+  }
+  tri(a, b, c) { this.i.push(a, b, c); }
+  quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
+}
+
+function area2(p) {
+  let s = 0;
+  for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; }
+  return s;
+}
+
+// Ear-clipping triangulation of a simple polygon (returns index triples).
+function earClip(poly) {
+  const idx = [...Array(poly.length).keys()];
+  if (area2(poly) < 0) idx.reverse();
+  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inT = (p, a, b, c) => cr(a, b, p) >= 0 && cr(b, c, p) >= 0 && cr(c, a, p) >= 0;
+  const out = [];
+  let guard = 0;
+  while (idx.length > 3 && guard++ < 20000) {
+    let cut = false;
+    for (let k = 0; k < idx.length; k++) {
+      const i0 = idx[(k + idx.length - 1) % idx.length], i1 = idx[k], i2 = idx[(k + 1) % idx.length];
+      const a = poly[i0], b = poly[i1], c = poly[i2];
+      if (cr(a, b, c) <= 1e-9) continue;
+      let ok = true;
+      for (const j of idx) {
+        if (j === i0 || j === i1 || j === i2) continue;
+        if (inT(poly[j], a, b, c)) { ok = false; break; }
+      }
+      if (ok) { out.push([i0, i1, i2]); idx.splice(k, 1); cut = true; break; }
+    }
+    if (!cut) { out.push([idx[idx.length - 1], idx[0], idx[1]]); idx.splice(0, 1); }
+  }
+  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
+  return out;
+}
+
+// Revolve a closed (x, r) profile around the x axis with smooth shading.
+// o: {spin, seg, a0, a1, caps (dynamic cutaway caps), endcaps (flat ends for arcs), extra}
+function addRevolve(mb, poly, comp, o = {}) {
+  const spin = o.spin || 0, extra = o.extra === undefined ? -1 : o.extra;
+  const a0 = o.a0 === undefined ? 0 : o.a0, a1 = o.a1 === undefined ? 2 * Math.PI : o.a1;
+  const full = a1 - a0 > 6.28, N = o.seg || 64, m = poly.length, sgn = area2(poly) > 0 ? 1 : -1;
+  const en = [];
+  for (let i = 0; i < m; i++) {
+    const a = poly[i], b = poly[(i + 1) % m], dx = b[0] - a[0], dr = b[1] - a[1], l = Math.hypot(dx, dr);
+    en.push(l < 1e-9 ? [0, 0] : [sgn * dr / l, -sgn * dx / l]);
+  }
+  const cosK = Math.cos(rad(40));
+  const vn = (e0, e1) => {   // normal at a corner between edge e0 and e1
+    if (e0[0] * e1[0] + e0[1] * e1[1] > cosK) {
+      const s = [e0[0] + e1[0], e0[1] + e1[1]], l = Math.hypot(s[0], s[1]) || 1;
+      return [[s[0] / l, s[1] / l], [s[0] / l, s[1] / l]];
+    }
+    return [e0, e1];
+  };
+  for (let i = 0; i < m; i++) {
+    const a = poly[i], b = poly[(i + 1) % m];
+    if (a[1] < 0.02 && b[1] < 0.02) continue;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-9) continue;
+    const pe = en[(i + m - 1) % m], ne = en[(i + 1) % m], e = en[i];
+    const na = vn(pe, e)[1], nb = vn(e, ne)[0];
+    let prev = null;
+    for (let j = 0; j <= N; j++) {
+      const t = a0 + (a1 - a0) * j / N, c = Math.cos(t), s = Math.sin(t);
+      const va = mb.add([a[0], a[1] * c, a[1] * s], [na[0], na[1] * c, na[1] * s], [comp, spin, 0, extra]);
+      const vb = mb.add([b[0], b[1] * c, b[1] * s], [nb[0], nb[1] * c, nb[1] * s], [comp, spin, 0, extra]);
+      if (prev) mb.quad(prev[0], prev[1], vb, va);
+      prev = [va, vb];
+    }
+  }
+  const tris = (o.caps !== false && full || o.endcaps) ? earClip(poly) : [];
+  if (full && o.caps !== false) {            // cutaway caps, placed by the vertex shader
+    for (const side of [1, -1]) {
+      const ids = poly.map(p => mb.add([p[0], p[1], 0], [0, 0, 1], [comp, spin, side, extra]));
+      for (const t of tris) mb.tri(ids[t[0]], ids[t[1]], ids[t[2]]);
+    }
+  }
+  if (!full && o.endcaps) {                  // flat ends for partial arcs
+    for (const [t, sg] of [[a0, -1], [a1, 1]]) {
+      const c = Math.cos(t), s = Math.sin(t), nrm = [0, -s * sg, c * sg];
+      const ids = poly.map(p => mb.add([p[0], p[1] * c, p[1] * s], nrm, [comp, spin, 0, extra]));
+      for (const tr of tris) mb.tri(ids[tr[0]], ids[tr[1]], ids[tr[2]]);
+    }
+  }
+}
+
+// Straight cylinder along x at polar position (R, theta).
+function addCyl(mb, comp, x0, x1, R, th, rad0, seg = 8) {
+  const cy = R * Math.cos(th), cz = R * Math.sin(th);
+  let prev = null;
+  for (let j = 0; j <= seg; j++) {
+    const t = 2 * Math.PI * j / seg, ny = Math.cos(t), nz = Math.sin(t);
+    const a = mb.add([x0, cy + rad0 * ny, cz + rad0 * nz], [0, ny, nz], [comp, 0, 0, -1]);
+    const b = mb.add([x1, cy + rad0 * ny, cz + rad0 * nz], [0, ny, nz], [comp, 0, 0, -1]);
+    if (prev) mb.quad(prev[0], prev[1], b, a);
+    prev = [a, b];
+  }
+}
+
+// Extrude a 2D (x, y) polygon along z (+-half). Used for the pylon.
+function addExtrude(mb, poly, half, comp) {
+  const tris = earClip(poly), sgn = area2(poly) > 0 ? 1 : -1;
+  for (const z of [half, -half]) {
+    const ids = poly.map(p => mb.add([p[0], p[1], z], [0, 0, Math.sign(z)], [comp, 0, 0, -1]));
+    for (const t of tris) mb.tri(ids[t[0]], ids[t[1]], ids[t[2]]);
+  }
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const n = [sgn * dy / l, -sgn * dx / l, 0];
+    const v = [[a[0], a[1], half], [b[0], b[1], half], [b[0], b[1], -half], [a[0], a[1], -half]]
+      .map(p => mb.add(p, n, [comp, 0, 0, -1]));
+    mb.quad(v[0], v[1], v[2], v[3]);
+  }
+}
+
+// Blade/vane generator: twisted, tapered aerofoil with a closed tip.
+// o: {comp, spin, th0, rHub, rTip, ns, nc, xle(s), chord(s), gam(s), thk(s), tagLE}
+// s runs hub (0) to tip (1). gam = stagger angle from the axis (radians).
+function naca(q) {
+  return 5 * (0.2969 * Math.sqrt(q) - 0.1260 * q - 0.3516 * q * q + 0.2843 * q ** 3 - 0.1036 * q ** 4);
+}
+
+function addBlade(mb, o) {
+  const ns = o.ns, nc = o.nc, P = 2 * nc + 1;
+  const grid = [], qs = [];
+  for (let j = 0; j < P; j++) {
+    const t = j <= nc ? j / nc : (2 * nc - j) / nc;      // 0..1..0 around the section
+    qs.push({ q: (1 - Math.cos(Math.PI * t)) / 2, side: j <= nc ? 1 : -1 });
+  }
+  for (let i = 0; i <= ns; i++) {
+    const s = i / ns, r = o.rHub + (o.rTip - o.rHub) * s;
+    const c = o.chord(s), g = o.gam(s), tk = o.thk(s), xl = o.xle(s);
+    const cg = Math.cos(g), sg = Math.sin(g), row = [];
+    for (const { q, side } of qs) {
+      const u = q * c, n = side * tk * c * naca(q);
+      const x = xl + u * cg - n * sg, st = u * sg + n * cg, a = o.th0 + st / r;
+      row.push([x, r * Math.cos(a), r * Math.sin(a)]);
+    }
+    grid.push(row);
+  }
+  const ids = [];
+  for (let i = 0; i <= ns; i++) {
+    const cen = [0, 0, 0];
+    for (const p of grid[i]) { cen[0] += p[0]; cen[1] += p[1]; cen[2] += p[2]; }
+    cen[0] /= P; cen[1] /= P; cen[2] /= P;
+    const ri = [];
+    for (let j = 0; j < P; j++) {
+      const ja = Math.max(0, j - 1), jb = Math.min(P - 1, j + 1);
+      const ia = Math.max(0, i - 1), ib = Math.min(ns, i + 1);
+      const tu = V3.sub(grid[i][jb], grid[i][ja]), tv = V3.sub(grid[ib][j], grid[ia][j]);
+      let n = V3.norm(V3.cross(tu, tv));
+      if (V3.dot(n, V3.sub(grid[i][j], cen)) < 0) n = [-n[0], -n[1], -n[2]];
+      ri.push(mb.add(grid[i][j], n, [o.comp, o.spin, 0, o.tagLE ? qs[j].q : -1]));
+    }
+    ids.push(ri);
+  }
+  for (let i = 0; i < ns; i++) for (let j = 0; j < P - 1; j++)
+    mb.quad(ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], ids[i + 1][j]);
+  // tip cap
+  const cen = [0, 0, 0];
+  for (const p of grid[ns]) { cen[0] += p[0]; cen[1] += p[1]; cen[2] += p[2]; }
+  cen[0] /= P; cen[1] /= P; cen[2] /= P;
+  const rn = V3.norm([0, cen[1], cen[2]]);
+  const ci = mb.add(cen, rn, [o.comp, o.spin, 0, -1]);
+  const ring = grid[ns].map(p => mb.add(p, rn, [o.comp, o.spin, 0, -1]));
+  for (let j = 0; j < P - 1; j++) mb.tri(ci, ring[j], ring[j + 1]);
+}
+
+// A ring of identical blades at axial centre x, with hub/tip radius functions of x.
+function addRow(mb, o) {
+  const rH = o.hub(o.x) - 0.15, rT = o.tip(o.x) - (o.clear === undefined ? 0.35 : o.clear);
+  for (let i = 0; i < o.n; i++) {
+    addBlade(mb, {
+      comp: o.comp, spin: o.spin, th0: 2 * Math.PI * (i + (o.off || 0)) / o.n,
+      rHub: rH, rTip: rT, ns: o.ns || 3, nc: o.nc || 4,
+      xle: () => o.x - o.chord * 0.5 * Math.cos(o.gam), chord: () => o.chord,
+      gam: () => o.gam, thk: () => o.thk || 0.07, tagLE: false,
+    });
+  }
+}
+
+// GE90-115B geometry in inches. x: 0 = spinner tip ... 286.7 = tail cone tip.
+// Anchored to sourced figures: length 286.7, fan 128 dia, nacelle ~135 dia, 22 fan blades,
+// 1/4/9 fan/booster/HPC stages, 2 HPT + 6 LPT stages. Positions inside are approximate.
+const ENG_L = 286.7;
+
+function tube(x0, x1, n, fo, fi) {
+  const p = [];
+  for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; p.push([x, fo(x)]); }
+  for (let i = n; i >= 0; i--) { const x = x0 + (x1 - x0) * i / n; p.push([x, fi(x)]); }
+  return p;
+}
+
+// Flow-path tables, shared with the airflow animation.
+const TIP_BOOST = TL([[66, 24.4], [98, 22.6]]), HUB_BOOST = TL([[66, 13.5], [98, 15.0]]);
+const TIP_HPC = TL([[104, 21.5], [162, 15.6]]), HUB_HPC = TL([[104, 11.5], [162, 12.8]]);
+const TIP_HPT = TL([[192, 17.6], [208, 19.8]]), HUB_HPT = TL([[192, 12.4], [208, 13.8]]);
+const TIP_LPT = TL([[209, 21.6], [252, 32.0]]), HUB_LPT = TL([[209, 13.0], [252, 22.5]]);
+const NAC_OUT = TS([[74, 67.5], [130, 67.4], [160, 66.0], [190, 63.5], [225, 58.8], [250, 55.6]]);
+const NAC_IN = TS([[74, 64.7], [130, 66.2], [160, 64.7], [190, 62.2], [225, 57.6], [250, 54.8]]);
+const COWL_OUT = TS([[66, 24.6], [76, 26.4], [100, 28.2], [150, 27.4], [175, 28.0], [200, 31.0], [230, 35.4], [250, 37.2]]);
+const COWL_IN = x => COWL_OUT(x) - 0.9;
+
+function buildFront(mb, C) {
+  // Spinner: ogive nose cone
+  const sp = [];
+  for (let i = 0; i <= 28; i++) { const u = i / 28; sp.push([38 * u, 19.4 * Math.pow(Math.sin(u * Math.PI / 2), 0.82)]); }
+  sp.push([38, 0]);
+  addRevolve(mb, sp, C.spinner, { seg: 72 });
+
+  // Fan disk and hub flow-path
+  addRevolve(mb, [[38, 19.3], [48, 19.6], [58, 21.2], [66, 24.0], [68, 24.2], [68, 10], [54, 9], [40, 10], [37, 14]], C.fan_disk, { seg: 64 });
+
+  // 22 composite fan blades, titanium leading edge, spinning with the LP shaft
+  for (let i = 0; i < 22; i++) addBlade(mb, {
+    comp: C.fan_blades, spin: 1, th0: 2 * Math.PI * i / 22, rHub: 19.2, rTip: 63.9, ns: 16, nc: 9,
+    xle: s => 38 + 6 * s + 4 * s * s, chord: s => 19 + 6 * Math.pow(s, 1.2),
+    gam: s => rad(33 + 28 * Math.pow(s, 0.8)), thk: s => 0.11 - 0.085 * s, tagLE: true,
+  });
+
+  // Inlet lip + fan case (containment ring)
+  const outer = [[15.6, 63.4], [16, 64.0], [18, 64.9], [22, 65.6], [30, 66.4], [40, 67.0], [52, 67.4], [64, 67.5], [74, 67.5]];
+  const inner = [[74, 64.7], [46, 64.7], [38, 64.0], [30, 62.4], [24, 61.7], [21, 61.8], [18, 62.4], [16, 63.0]];
+  addRevolve(mb, outer.concat(inner), C.fan_case, { seg: 120 });
+
+  // Outlet guide vanes: struts across the bypass duct
+  for (let i = 0; i < 40; i++) addBlade(mb, {
+    comp: C.fan_ogv, spin: 0, th0: 2 * Math.PI * i / 40, rHub: 25.4, rTip: 64.4, ns: 5, nc: 6,
+    xle: () => 66, chord: () => 7.2, gam: () => rad(-9), thk: () => 0.07, tagLE: false,
+  });
+}
+
+function buildCompressors(mb, C) {
+  // Booster: casing, drum, 4 rotor rows (LP spool) and 4 stator rows
+  addRevolve(mb, tube(66, 98, 12, x => TIP_BOOST(x) + 1.0, TIP_BOOST), C.booster, { seg: 72 });
+  addRevolve(mb, [[66, 13.5], [98, 15.0], [98, 9], [66, 9]], C.booster, { seg: 64 });
+  for (let i = 0; i < 4; i++) {
+    addRow(mb, { comp: C.booster, spin: 1, x: 72 + 7 * i, n: 54, hub: HUB_BOOST, tip: TIP_BOOST, chord: 4.4, gam: rad(40), ns: 3, nc: 4 });
+    addRow(mb, { comp: C.booster, spin: 0, x: 75.5 + 7 * i, n: 58, hub: HUB_BOOST, tip: TIP_BOOST, chord: 4.0, gam: rad(-34), clear: 0, off: 0.5 });
+  }
+  // High-pressure compressor: 9 stages, 9 rotor rows (HP spool) + 9 stator rows
+  addRevolve(mb, tube(104, 162, 16, x => TIP_HPC(x) + 0.9, TIP_HPC), C.hpc, { seg: 72 });
+  addRevolve(mb, [[104, 11.5], [162, 12.8], [162, 8], [104, 8]], C.hpc, { seg: 64 });
+  for (let i = 0; i < 9; i++) {
+    const ch = 3.8 - 0.19 * i;
+    addRow(mb, { comp: C.hpc, spin: 2, x: 108 + 6.2 * i, n: 52 + 4 * i, hub: HUB_HPC, tip: TIP_HPC, chord: ch, gam: rad(42), thk: 0.06, ns: 2, nc: 4, clear: 0.25 });
+    addRow(mb, { comp: C.hpc, spin: 0, x: 111.1 + 6.2 * i, n: 50 + 4 * i, hub: HUB_HPC, tip: TIP_HPC, chord: ch, gam: rad(-36), thk: 0.06, ns: 2, nc: 4, clear: 0, off: 0.5 });
+  }
+}
+
+function buildHot(mb, C) {
+  // Dual annular combustor: three liner walls make two burner rings
+  addRevolve(mb, tube(162, 194, 18, TL([[162, 16.6], [167, 24.2], [188, 24.2], [194, 19.6]]), x => interp([[162, 16.6], [167, 24.2], [188, 24.2], [194, 19.6]], x, true) - 0.9), C.combustor, { seg: 72 });
+  addRevolve(mb, tube(162, 194, 10, TL([[162, 12.4], [194, 12.8]]), TL([[162, 11.6], [194, 12.0]])), C.combustor, { seg: 64 });
+  const liner = (r, x0, x1, endR) => tube(x0, x1, 10, TL([[x0, r + 0.2], [x1 - 6, r + 0.2], [x1, endR + 0.2]]), TL([[x0, r - 0.2], [x1 - 6, r - 0.2], [x1, endR - 0.2]]));
+  addRevolve(mb, liner(21.0, 166, 190, 18.8), C.combustor, { seg: 72 });
+  addRevolve(mb, liner(17.2, 166, 186, 16.4), C.combustor, { seg: 72 });
+  addRevolve(mb, liner(13.8, 166, 190, 14.0), C.combustor, { seg: 72 });
+  addRevolve(mb, [[165, 13.6], [166.3, 13.6], [166.3, 21.2], [165, 21.2]], C.combustor, { seg: 72 });
+  for (const [R, n] of [[19.1, 24], [15.4, 24]])
+    for (let i = 0; i < n; i++) addCyl(mb, C.combustor, 158, 165, R, 2 * Math.PI * (i + 0.5) / n, 0.55, 8);
+
+  // High-pressure turbine: 2 stages (nozzle vanes + rotors), HP spool
+  addRevolve(mb, tube(192, 208, 10, x => TIP_HPT(x) + 0.9, TIP_HPT), C.hpt, { seg: 72 });
+  addRevolve(mb, tube(192, 208, 10, HUB_HPT, () => 8), C.hpt, { seg: 64 });
+  for (const [x, spin, n, g] of [[194, 0, 30, -0.7], [198, 2, 58, 0.75], [201.4, 0, 34, -0.7], [205, 2, 62, 0.75]])
+    addRow(mb, { comp: C.hpt, spin, x, n, hub: HUB_HPT, tip: TIP_HPT, chord: 3.3, gam: g, thk: 0.1, ns: 3, nc: 4, clear: spin ? 0.3 : 0 });
+
+  // Low-pressure turbine: 6 stages, LP spool
+  addRevolve(mb, tube(209, 252, 22, x => TIP_LPT(x) + 1.0, TIP_LPT), C.lpt, { seg: 80 });
+  addRevolve(mb, tube(209, 252, 22, HUB_LPT, () => 8), C.lpt, { seg: 64 });
+  for (let i = 0; i < 6; i++) {
+    const ch = 3.4 + 0.4 * i;
+    addRow(mb, { comp: C.lpt, spin: 0, x: 211.3 + 6.8 * i, n: 62 + 4 * i, hub: HUB_LPT, tip: TIP_LPT, chord: ch, gam: -0.65, thk: 0.09, ns: 3, nc: 4, clear: 0 });
+    addRow(mb, { comp: C.lpt, spin: 1, x: 214.9 + 6.8 * i, n: 66 + 4 * i, hub: HUB_LPT, tip: TIP_LPT, chord: ch, gam: 0.7, thk: 0.09, ns: 3, nc: 4, clear: 0.35, off: 0.5 });
+  }
+
+  // Core nozzle skin + tail cone
+  addRevolve(mb, tube(250, 262, 8, TL([[250, 37.2], [262, 33.4]]), TL([[250, 36.4], [262, 32.6]])), C.core_nozzle, { seg: 80 });
+  const plug = [[246, 0]];
+  for (let i = 0; i <= 14; i++) { const u = i / 14; plug.push([246 + (ENG_L - 246) * u, 21.5 * Math.pow(1 - u, 0.9) + 0.01]); }
+  addRevolve(mb, plug, C.core_nozzle, { seg: 64 });
+}
+
+function buildShell(mb, C) {
+  // Core cowl (inner wall of the bypass duct)
+  addRevolve(mb, tube(66, 250, 40, COWL_OUT, COWL_IN), C.bypass_duct, { seg: 96 });
+  // Nacelle aft of the fan case: fixed cowl, thrust-reverser section, aft cowl (small seams)
+  addRevolve(mb, tube(74, 139.7, 20, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120 });
+  addRevolve(mb, tube(140, 215, 24, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120, extra: 1 });
+  addRevolve(mb, tube(215.3, 250, 12, NAC_OUT, NAC_IN), C.bypass_duct, { seg: 120 });
+  // Shafts: LP through the middle, HP around it
+  addRevolve(mb, tube(40, 250, 12, () => 3.9, () => 3.1), C.lp_shaft, { seg: 32 });
+  addRevolve(mb, tube(104, 205, 10, () => 7.4, () => 6.6), C.hp_shaft, { seg: 40 });
+  // Accessory gearbox: crescent at 6 o'clock on the core, inside the fan duct (schematic)
+  addRevolve(mb, [[88, 28.0], [126, 28.0], [130, 30], [128, 34], [92, 34], [88, 31]], C.gearbox,
+    { seg: 16, a0: Math.PI - 0.5, a1: Math.PI + 0.5, caps: false, endcaps: true });
+  // Pylon (schematic)
+  addExtrude(mb, [[78, 66.4], [212, 62.2], [214, 82], [180, 88], [120, 86], [84, 76]], 4.5, C.pylon);
+}
+
+function buildEngine(C) {
+  const mb = new MB();
+  buildFront(mb, C); buildCompressors(mb, C); buildHot(mb, C); buildShell(mb, C);
+  return mb;
+}
+
+const SH = {};
+SH.engineVS = `#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec4 aInfo;
+uniform mat4 uVP; uniform vec2 uExp[24]; uniform float uExplode, uSpinLP, uSpinHP, uCutC, uCutH;
+out vec3 vPos; out vec3 vN; flat out int vComp; flat out float vCap; out float vExtra;
+mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
+void main(){
+  vec3 p=aPos, n=aN; int comp=int(aInfo.x+.5); float cap=aInfo.z;
+  if(cap!=0.){ float a=uCutC+cap*uCutH; p=vec3(aPos.x, aPos.y*cos(a), aPos.y*sin(a)); n=cap*vec3(0.,sin(a),-cos(a)); }
+  if(aInfo.y>.5){ mat3 R=rotX(aInfo.y<1.5?uSpinLP:uSpinHP); p=R*p; n=R*n; }
+  vec2 e=uExp[comp]; p.x+=e.x*uExplode; p.yz*=(1.+e.y*uExplode);
+  vPos=p; vN=n; vComp=comp; vCap=cap; vExtra=aInfo.w;
+  gl_Position=uVP*vec4(p,1.);
+  if(cap!=0. && uCutH<.02) gl_Position=vec4(2.,2.,2.,1.);
+}`;
+SH.engineFS = `#version 300 es
+precision highp float;
+in vec3 vPos; in vec3 vN; flat in int vComp; flat in float vCap; in float vExtra;
+uniform vec3 uCam; uniform float uCutC, uCutH, uThermal, uMode, uTime; uniform int uSel, uHov, uFan;
+uniform vec4 uMatA[24]; uniform vec4 uMatB[24];
+out vec4 o;
+const float PI=3.14159265;
+vec3 env(vec3 r, float rough){
+  float h=r.y;
+  vec3 c = h>0. ? mix(vec3(.30,.34,.40), vec3(.80,.86,.95), smoothstep(0.,.9,h))
+                : mix(vec3(.12,.13,.15), vec3(.03,.035,.045), smoothstep(0.,.8,-h));
+  c += vec3(1.5,1.42,1.3)*pow(max(dot(r,normalize(vec3(-.4,.8,.45))),0.), mix(70.,6.,rough))*1.3;
+  c += vec3(.5,.7,1.)*pow(max(dot(r,normalize(vec3(.7,.25,-.6))),0.), mix(40.,5.,rough))*.9;
+  c += vec3(.6)*exp(-pow(r.y*5.,2.))*.35;
+  return mix(c, vec3(.38,.41,.47), rough*.55);
+}
+void main(){
+  float ang=atan(vPos.z,vPos.y), d=abs(mod(ang-uCutC+PI,2.*PI)-PI);
+  vec4 A=uMatA[vComp], B=uMatB[vComp];
+  if(uCutH>.02 && B.z<.5 && vCap==0. && d<uCutH) discard;
+  if(uMode>.5){ o=vec4(float(vComp)/255.,0.,0.,1.); return; }
+  vec3 N=normalize(vN), V=normalize(uCam-vPos); bool back=false;
+  if(dot(N,V)<0.){ N=-N; back=true; }
+  vec3 base=A.rgb; float metal=A.a, rough=B.x;
+  if(vComp==uFan && vExtra>=0. && vExtra<.075){ base=vec3(.62,.63,.66); metal=1.; rough=.28; }
+  if(vCap!=0.){ base=mix(base*1.1, vec3(1.,.70,.26), .62); metal=0.; rough=.7; }
+  vec3 L1=normalize(vec3(-.4,.8,.5)), L2=normalize(vec3(.7,.1,-.4));
+  float nv=max(dot(N,V),0.);
+  float d1=max(dot(N,L1)*.85+.15,0.), d2=max(dot(N,L2),0.);
+  vec3 H=normalize(L1+V); float shin=mix(260.,10.,rough);
+  float spec=pow(max(dot(N,H),0.),shin)*(shin+8.)/25.;
+  vec3 F0=mix(vec3(.04),base,metal);
+  vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
+  vec3 refl=env(reflect(-V,N),rough);
+  vec3 diff=base*(1.-metal)*(vec3(.16,.18,.22)+d1*vec3(1.,.96,.9)*1.5+d2*vec3(.35,.45,.6)*.5);
+  vec3 col=diff + refl*F*1.05 + spec*vec3(1.,.97,.92)*F0*.6;
+  float ao=B.w; if(back) ao*=.5; col*=ao;
+  col+=vec3(1.,.40,.10)*B.y*uThermal*(.85+.15*sin(uTime*3.+vPos.x*.2));
+  if(uSel>=0){
+    if(vComp==uSel){ col+=vec3(.18,.5,1.)*pow(1.-nv,2.2)*1.4; col*=1.12; }
+    else col=mix(col, vec3(.07,.085,.11), .68);
+  }
+  if(vComp==uHov && uHov>=0) col+=vec3(.10,.16,.26);
+  col*=1.25;
+  col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
+  o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);
+}`;
+SH.groundVS = `#version 300 es
+in vec2 aP; uniform mat4 uVP; out vec3 vW;
+void main(){ vec3 w=vec3(aP.x, -110., aP.y); vW=w; gl_Position=uVP*vec4(w,1.); }`;
+SH.groundFS = `#version 300 es
+precision highp float; in vec3 vW; out vec4 o;
+void main(){
+  vec2 q=vW.xz-vec2(0.,0.); float dx=(vW.x-143.)/190., dz=vW.z/95.;
+  float shadow=exp(-(dx*dx+dz*dz)*2.2);
+  float fade=exp(-dot(vW.xz-vec2(143.,0.),vW.xz-vec2(143.,0.))/260000.);
+  vec2 g=abs(fract(vW.xz/40.-.5)-.5)/fwidth(vW.xz/40.);
+  float line=1.-min(min(g.x,g.y),1.);
+  vec3 c=vec3(.055,.065,.085)*(1.-.75*shadow)+vec3(.10,.13,.18)*line*.5;
+  o=vec4(c, fade*.95);
+}`;
+SH.airVS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aT; layout(location=2) in float aSide;
+layout(location=3) in float aA; layout(location=4) in vec3 aC;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uW; out float vA; out vec3 vC; out float vS;
+void main(){
+  vec3 v=normalize(aP-uCam); vec3 s=normalize(cross(aT,v));
+  gl_Position=uVP*vec4(aP+s*aSide*uW*(.35+.65*aA),1.); vA=aA; vC=aC; vS=aSide;
+}`;
+SH.airFS = `#version 300 es
+precision highp float; in float vA; in vec3 vC; in float vS; out vec4 o;
+void main(){ float e=1.-abs(vS); o=vec4(vC*(.75+.5*vA), vA*smoothstep(0.,.6,e)*.75); }`;
+
+// Airflow particles following a simplified gas path (illustrative, not CFD).
+// Inner ~22% of the stream goes through the core and heats up; the rest bypasses it.
+const CORE_TIP = TL([[34, 20], [66, 24.0], [98, 22.4], [104, 21.2], [162, 15.4], [167, 20.8], [188, 20.8], [194, 18.6],
+  [208, 19.6], [209, 21.4], [252, 31.6], [262, 32.4], [275, 31], [345, 29]]);
+const CORE_HUB = TL([[34, 19.5], [66, 14], [98, 15], [104, 11.7], [162, 13], [167, 14], [188, 14], [194, 12.8],
+  [208, 13.9], [209, 13.2], [252, 22.5], [262, 13.7], [275, 6], [286.7, 0.6], [345, 0.6]]);
+const BYP_LO = x => x < 66 ? 24 : x <= 250 ? COWL_OUT(x) + 0.6 : 37.8;
+const BYP_HI = x => x < 74 ? 63.2 : x <= 250 ? NAC_IN(x) - 0.8 : 54;
+const CORE_SHARE = 0.22, X_END = 340, X_START = -70;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+function laneR(x, f) {
+  const rIn = 21 + f * 40;
+  let lane;
+  if (f < CORE_SHARE) { const u = f / CORE_SHARE; lane = CORE_HUB(x) + 0.8 + (CORE_TIP(x) - CORE_HUB(x) - 1.6) * u; }
+  else { const u = (f - CORE_SHARE) / (1 - CORE_SHARE); lane = BYP_LO(x) + (BYP_HI(x) - BYP_LO(x)) * u; }
+  return rIn + (lane - rIn) * sstep(34, 74, x);
+}
+function laneSpeed(x, f) {
+  if (f >= CORE_SHARE) return x < 74 ? 80 : 105;
+  return x < 66 ? 70 : x < 162 ? 55 : x < 195 ? 95 : x < 252 ? 120 : 160;
+}
+function laneColor(x, f) {
+  if (f >= CORE_SHARE) return [0.35, 0.70, 1.0];
+  if (x < 104) return [0.40, 0.72, 1.0];
+  if (x < 164) { const k = (x - 104) / 60; return [0.4 + 0.5 * k, 0.72 + 0.05 * k, 1.0 - 0.45 * k]; }
+  if (x < 196) return [1.0, 0.52, 0.12];
+  if (x < 252) { const k = (x - 196) / 56; return [1.0, 0.45 - 0.12 * k, 0.1]; }
+  const k = clamp((x - 252) / 90, 0, 1); return [0.95 - 0.35 * k, 0.36 + 0.1 * k, 0.12 + 0.3 * k];
+}
+
+class Airflow {
+  constructor(n = 380, K = 8) {
+    this.n = n; this.K = K; this.p = [];
+    for (let i = 0; i < n; i++) this.p.push(this.spawn(true));
+    this.data = new Float32Array(n * K * 2 * 11);
+    this.idx = new Uint32Array(n * (K - 1) * 6);
+    let q = 0;
+    for (let i = 0; i < n; i++) for (let k = 0; k < K - 1; k++) {
+      const b = (i * K + k) * 2;
+      this.idx.set([b, b + 1, b + 3, b, b + 3, b + 2], q); q += 6;
+    }
+  }
+  spawn(scatter) {
+    return { x: scatter ? X_START + Math.random() * (X_END - X_START) : X_START - Math.random() * 20,
+      f: Math.random(), th: (Math.random() - 0.5) * 1.1, k: 0.85 + 0.3 * Math.random() };
+  }
+  step(dt, rate) {
+    for (let i = 0; i < this.n; i++) {
+      const p = this.p[i];
+      p.x += laneSpeed(p.x, p.f) * p.k * dt * rate;
+      if (p.x > X_END) this.p[i] = this.spawn(false);
+    }
+  }
+  fill(thc) {
+    const K = this.K, d = this.data;
+    let o = 0;
+    const pts = [];
+    for (let i = 0; i < this.n; i++) {
+      const p = this.p[i], th = thc + p.th, c = Math.cos(th), s = Math.sin(th);
+      const step = laneSpeed(p.x, p.f) * 0.022;
+      pts.length = 0;
+      for (let k = 0; k < K; k++) {
+        const x = p.x - k * step, r = laneR(x, p.f);
+        pts.push([x, r * c, r * s]);
+      }
+      for (let k = 0; k < K; k++) {
+        const a = pts[Math.max(0, k - 1)], b = pts[Math.min(K - 1, k + 1)];
+        const t = V3.norm(V3.sub(a, b)), col = laneColor(pts[k][0], p.f);
+        const al = Math.pow(1 - k / K, 1.6) * 0.8 * (pts[k][0] < -60 ? 0 : 1);
+        for (const side of [-1, 1]) {
+          d[o++] = pts[k][0]; d[o++] = pts[k][1]; d[o++] = pts[k][2];
+          d[o++] = t[0]; d[o++] = t[1]; d[o++] = t[2];
+          d[o++] = side; d[o++] = al; d[o++] = col[0]; d[o++] = col[1]; d[o++] = col[2];
+        }
+      }
+    }
+    return o;
+  }
+}
+
+// ---- GE90-115B Inspector: WebGL2 renderer, camera, picking, loop ----
+const G = window.GE90;
+const C = {};                                   // component id -> 1-based index
+G.components.forEach((c, i) => { C[c.id] = i + 1; });
+const hex2lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2));
+// colour, metal, roughness, emissive(heat), noCut, ao
+const MATS = {
+  spinner: ['#d5dae2', 1, .22, 0, 0, 1], fan_disk: ['#7d8591', 1, .4, 0, 0, .95], fan_blades: ['#1c2028', .15, .3, 0, 0, 1],
+  fan_case: ['#dadee4', .1, .38, 0, 0, 1], fan_ogv: ['#a9b2bd', 1, .38, 0, 0, .95], booster: ['#a8b0ba', 1, .35, 0, 0, .95],
+  hpc: ['#8d949e', 1, .38, 0, 0, .9], combustor: ['#9a8a78', 1, .5, .45, 0, .95], hpt: ['#a79680', 1, .4, .3, 0, .95],
+  lpt: ['#8e98a4', 1, .4, .08, 0, .92], core_nozzle: ['#7e8088', 1, .5, .12, 0, .95], bypass_duct: ['#dfe3e8', .08, .4, 0, 0, 1],
+  lp_shaft: ['#b8985a', 1, .34, 0, 0, .9], hp_shaft: ['#8c6a44', 1, .36, 0, 0, .9], gearbox: ['#7f86a8', .6, .45, 0, 1, 1],
+  pylon: ['#9aa1ab', .1, .5, 0, 1, 1],
+};
+const EXPL = { spinner: [-95, 0], fan_blades: [-60, 0], fan_disk: [-38, 0], fan_case: [-18, .12], fan_ogv: [0, .08],
+  booster: [22, 0], hpc: [52, 0], combustor: [90, 0], hpt: [122, 0], lpt: [155, 0], core_nozzle: [195, 0],
+  bypass_duct: [30, .55], lp_shaft: [0, 0], hp_shaft: [40, 0], gearbox: [0, .9], pylon: [0, .45] };
+const THETA_C = Math.PI / 2;
+
+const S = {   // UI/animation state
+  yaw: -0.62, pitch: 0.3, dist: 560, gy: -0.62, gp: 0.3, gd: 560, tgt: [143, 0, 0],
+  sel: -1, hov: -1, air: true, spin: true, thermal: true, speed: 1, explode: 0, cutH: rad(62),
+  spLP: 0, spHP: 0, t: 0, rs: 1,
+};
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+if (!gl) { document.getElementById('nogl').style.display = 'flex'; throw new Error('WebGL2 not available'); }
+
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const cache = {};
+  p.u = n => cache[n] !== undefined ? cache[n] : (cache[n] = gl.getUniformLocation(p, n));
+  return p;
+}
+const pEng = program(SH.engineVS, SH.engineFS), pGnd = program(SH.groundVS, SH.groundFS), pAir = program(SH.airVS, SH.airFS);
+
+// ---- build geometry once ----
+const mb = buildEngine(C);
+const vbo = gl.createBuffer(), ibo = gl.createBuffer(), vao = gl.createVertexArray();
+gl.bindVertexArray(vao);
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.v), gl.STATIC_DRAW);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mb.i), gl.STATIC_DRAW);
+for (const [loc, n, off] of [[0, 3, 0], [1, 3, 12], [2, 4, 24]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 40, off); }
+const idxCount = mb.i.length;
+
+// label anchor per component: mean of vertices facing the cutaway
+const cent = {};
+{
+  const acc = {}, v = mb.v;
+  for (let i = 0; i < v.length; i += 10) {
+    const c = v[i + 6], a = Math.atan2(v[i + 2], v[i + 1]);
+    const d = Math.abs(((a - THETA_C + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    const e = acc[c] || (acc[c] = { s: [0, 0, 0, 0], all: [0, 0, 0, 0] });
+    e.all[0] += v[i]; e.all[1] += v[i + 1]; e.all[2] += v[i + 2]; e.all[3]++;
+    if (d < 0.7 && v[i + 8] === 0) { e.s[0] += v[i]; e.s[1] += v[i + 1]; e.s[2] += v[i + 2]; e.s[3]++; }
+  }
+  for (const c in acc) { const e = acc[c], s = e.s[3] > 20 ? e.s : e.all; cent[c] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; }
+}
+
+// materials / explode tables as uniforms
+const matA = new Float32Array(96), matB = new Float32Array(96), expT = new Float32Array(48);
+for (const id in MATS) {
+  const i = C[id], m = MATS[id], lin = hex2lin(m[0]);
+  matA.set([lin[0], lin[1], lin[2], m[1]], i * 4); matB.set([m[2], m[3], m[4], m[5]], i * 4);
+  expT.set(EXPL[id], i * 2);
+}
+
+// ground quad
+const gq = gl.createBuffer(), gvao = gl.createVertexArray();
+gl.bindVertexArray(gvao); gl.bindBuffer(gl.ARRAY_BUFFER, gq);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-900, -900, 1100, -900, 1100, 900, -900, -900, 1100, 900, -900, 900]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
+
+// airflow buffers
+const air = new Airflow();
+const abuf = gl.createBuffer(), aibo = gl.createBuffer(), avao = gl.createVertexArray();
+gl.bindVertexArray(avao); gl.bindBuffer(gl.ARRAY_BUFFER, abuf); gl.bufferData(gl.ARRAY_BUFFER, air.data.byteLength, gl.DYNAMIC_DRAW);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, aibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, air.idx, gl.STATIC_DRAW);
+for (const [loc, n, off] of [[0, 3, 0], [1, 3, 12], [2, 1, 24], [3, 1, 28], [4, 3, 32]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 44, off); }
+gl.bindVertexArray(null);
+
+// ---- camera ----
+let W = 1, H = 1, DPR = 1, VP = null, camPos = [0, 0, 0];
+function camera() {
+  const cp = Math.cos(S.pitch), e = [S.tgt[0] + S.dist * Math.sin(S.yaw) * cp, S.tgt[1] + S.dist * Math.sin(S.pitch), S.tgt[2] + S.dist * Math.cos(S.yaw) * cp];
+  camPos = e;
+  const view = M4.look(e, S.tgt, [0, 1, 0]);
+  VP = M4.mul(M4.persp(rad(32), W / H, 6, 4000), view);
+}
+function project(p) {
+  const m = VP, x = p[0], y = p[1], z = p[2], w = m[3] * x + m[7] * y + m[11] * z + m[15];
+  return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, w];
+}
+
+// ---- picking framebuffer ----
+let fbo = null, ftex = null, frb = null;
+function resizeFbo() {
+  if (fbo) { gl.deleteFramebuffer(fbo); gl.deleteTexture(ftex); gl.deleteRenderbuffer(frb); }
+  fbo = gl.createFramebuffer(); ftex = gl.createTexture(); frb = gl.createRenderbuffer();
+  gl.bindTexture(gl.TEXTURE_2D, ftex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, frb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ftex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, frb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2) * S.rs;
+  W = Math.max(2, Math.round(r.width * DPR)); H = Math.max(2, Math.round(r.height * DPR));
+  canvas.width = W; canvas.height = H; resizeFbo();
+}
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+
+const UI = {
+  select(id) {
+    S.sel = id;
+    const c = id > 0 ? G.components[id - 1] : null;
+    c ? UI.showComponent(c) : UI.showWelcome();
+    document.querySelectorAll('#list .item').forEach(n => n.classList.toggle('on', +n.dataset.id === id));
+    const on = document.querySelector('#list .item.on');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+  },
+  hover(id, mouse) {
+    S.hov = id;
+    const tip = $('tip');
+    if (id > 0 && mouse) {
+      tip.textContent = G.components[id - 1].name; tip.style.display = 'block';
+      tip.style.left = mouse[0] + 14 + 'px'; tip.style.top = mouse[1] + 14 + 'px';
+    } else tip.style.display = 'none';
+    canvas.style.cursor = id > 0 ? 'pointer' : 'grab';
+  },
+  overlay() {   // label anchored to the selected part
+    const lab = $('callout');
+    if (S.sel < 1 || !cent[S.sel]) { lab.style.display = 'none'; return; }
+    const c = cent[S.sel], e = EXPL[G.components[S.sel - 1].id];
+    const p = project([c[0] + e[0] * S.explode, c[1] * (1 + e[1] * S.explode), c[2] * (1 + e[1] * S.explode)]);
+    if (p[2] <= 0) { lab.style.display = 'none'; return; }
+    const r = canvas.getBoundingClientRect();
+    lab.style.display = 'block';
+    lab.style.left = (p[0] * 0.5 + 0.5) * r.width + 'px'; lab.style.top = (0.5 - p[1] * 0.5) * r.height + 'px';
+    lab.firstChild.textContent = G.components[S.sel - 1].name;
+  },
+  showWelcome() {
+    $('title').textContent = 'GE90-115B turbofan'; $('sec').textContent = 'BOEING 777-300ER';
+    const b = $('body'); b.textContent = '';
+    b.append(el('p', 'sum', 'The engine on the 777-300ER, built by GE Aerospace. Click any part of the cutaway or the list to inspect it. Drag to rotate, right-drag to pan, wheel to zoom.'));
+    b.append(el('h4', '', 'AT A GLANCE'));
+    for (const [k, v, s] of G.glance) UI.fact(b, k, v, s);
+    b.append(el('h4', '', 'ABOUT THIS MODEL'));
+    b.append(el('p', 'note', G.about));
+    UI.sources(b, ['S1', 'S2', 'S3', 'S4', 'S5']);
+  },
+  showComponent(c) {
+    $('title').textContent = c.name; $('sec').textContent = c.section.toUpperCase();
+    const b = $('body'); b.textContent = '';
+    b.append(el('p', 'sum', c.summary));
+    b.append(el('h4', '', 'HOW IT WORKS')); b.append(el('p', '', c.how));
+    b.append(el('h4', '', 'GE90-115B FACTS'));
+    const used = [];
+    for (const [k, v, s] of c.facts) { UI.fact(b, k, v, s); s.split('/').forEach(x => { if (!used.includes(x)) used.push(x); }); }
+    UI.sources(b, used);
+  },
+  fact(b, k, v, s) {
+    const d = el('div', 'fact'); d.append(el('span', 'k', k + ': '), el('span', '', v), el('span', 'src', ' [' + s + ']'));
+    b.append(d);
+  },
+  sources(b, keys) {
+    b.append(el('h4', '', 'SOURCES'));
+    for (const k of keys) {
+      const [t, u] = G.sources[k], d = el('div', 'srcrow'), a = el('a', '', t);
+      a.href = u; a.target = '_blank'; a.rel = 'noopener';
+      d.append(el('span', 'k', '[' + k + '] '), a); b.append(d);
+    }
+  },
+  buildList() {
+    const q = $('search').value.trim().toLowerCase(), list = $('list'); list.textContent = '';
+    for (const sec of G.sections) {
+      const cs = G.components.map((c, i) => [c, i + 1]).filter(([c]) => c.section === sec &&
+        (!q || (c.name + ' ' + c.how + ' ' + c.facts.map(f => f[0] + ' ' + f[1]).join(' ')).toLowerCase().includes(q)));
+      if (!cs.length) continue;
+      list.append(el('div', 'sechead', sec));
+      for (const [c, id] of cs) {
+        const it = el('div', 'item' + (id === S.sel ? ' on' : ''), c.name);
+        it.dataset.id = id; it.onclick = () => UI.select(id);
+        it.onmouseenter = () => { S.hov = id; }; it.onmouseleave = () => { S.hov = -1; };
+        list.append(it);
+      }
+    }
+  },
+};
+
+$('search').addEventListener('input', UI.buildList);
+const bindToggle = (id, key) => { const n = $(id); n.addEventListener('change', () => { S[key] = n.checked; }); };
+bindToggle('tAir', 'air'); bindToggle('tSpin', 'spin'); bindToggle('tHeat', 'thermal');
+$('tSpeed').addEventListener('input', e => { S.speed = +e.target.value; });
+$('tExplode').addEventListener('input', e => { S.explode = +e.target.value; });
+$('tCut').addEventListener('input', e => { S.cutH = rad(+e.target.value / 2); });
+const VIEWS = { reset: [-0.62, 0.3, 560], front: [-Math.PI / 2, 0.04, 520], side: [0, 0.05, 560], top: [0, 1.45, 560], rear: [Math.PI / 2 + 0.25, 0.18, 520] };
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  const v = VIEWS[b.dataset.view]; S.gy = v[0]; S.gp = v[1]; S.gd = v[2]; S.tgt = [143, 0, 0];
+  if (b.dataset.view === 'reset') { S.explode = 0; $('tExplode').value = 0; }
+}));
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  const n = G.components.length;
+  if (e.key === 'ArrowDown') { UI.select(S.sel < 1 ? 1 : S.sel % n + 1); e.preventDefault(); }
+  if (e.key === 'ArrowUp') { UI.select(S.sel < 1 ? n : (S.sel + n - 2) % n + 1); e.preventDefault(); }
+  if (e.key === 'Escape') UI.select(-1);
+});
+UI.buildList(); UI.showWelcome();
+window.__ge90 = { S, UI, pick, cent, tris: mb.i.length / 3, verts: mb.n, comps: G.components.map(c => c.id) };
+
+// ---- drawing ----
+function setEngineUniforms(mode) {
+  const p = pEng;
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(p.u('uVP'), false, VP);
+  gl.uniform2fv(p.u('uExp[0]'), expT);
+  gl.uniform4fv(p.u('uMatA[0]'), matA); gl.uniform4fv(p.u('uMatB[0]'), matB);
+  gl.uniform1f(p.u('uExplode'), S.explode); gl.uniform1f(p.u('uSpinLP'), S.spLP); gl.uniform1f(p.u('uSpinHP'), S.spHP);
+  gl.uniform1f(p.u('uCutC'), THETA_C); gl.uniform1f(p.u('uCutH'), S.cutH);
+  gl.uniform3fv(p.u('uCam'), camPos); gl.uniform1f(p.u('uThermal'), S.thermal ? 1 : 0);
+  gl.uniform1f(p.u('uMode'), mode); gl.uniform1f(p.u('uTime'), S.t);
+  gl.uniform1i(p.u('uSel'), S.sel); gl.uniform1i(p.u('uHov'), S.hov); gl.uniform1i(p.u('uFan'), C.fan_blades);
+}
+function drawEngine(mode) {
+  setEngineUniforms(mode);
+  gl.bindVertexArray(vao);
+  gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_INT, 0);
+}
+function drawScene() {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.clearColor(0.047, 0.056, 0.075, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.useProgram(pGnd); gl.uniformMatrix4fv(pGnd.u('uVP'), false, VP);
+  gl.bindVertexArray(gvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  drawEngine(0);
+  if (S.air && S.explode < 0.05) {
+    const n = air.fill(THETA_C);
+    gl.bindBuffer(gl.ARRAY_BUFFER, abuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, air.data, 0, n);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    gl.useProgram(pAir); gl.uniformMatrix4fv(pAir.u('uVP'), false, VP);
+    gl.uniform3fv(pAir.u('uCam'), camPos); gl.uniform1f(pAir.u('uW'), 0.5);
+    gl.bindVertexArray(avao); gl.drawElements(gl.TRIANGLES, air.idx.length, gl.UNSIGNED_INT, 0);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null);
+}
+// Returns the 1-based component id under a CSS-pixel position, or -1.
+function pick(cx, cy) {
+  const px = Math.floor(cx * DPR), py = H - 1 - Math.floor(cy * DPR);
+  if (px < 0 || py < 0 || px >= W || py >= H) return -1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+  drawEngine(1);
+  const px4 = new Uint8Array(4);
+  gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return px4[0] || -1;
+}
+
+// ---- interaction ----
+let drag = null, lastPick = 0, pending = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  drag = { mode: e.button === 2 || e.shiftKey ? 'pan' : 'rot', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.mode === 'rot') {
+      S.yaw -= dx * 0.006; S.pitch = clamp(S.pitch + dy * 0.006, -1.5, 1.5); S.gy = S.yaw; S.gp = S.pitch;
+    } else {
+      const k = S.dist * 0.0016, cy = Math.cos(S.yaw), sy = Math.sin(S.yaw);
+      S.tgt[0] -= dx * k * cy; S.tgt[2] += dx * k * sy; S.tgt[1] += dy * k;
+    }
+  } else { pending = [e.clientX, e.clientY]; }
+});
+canvas.addEventListener('pointerup', e => {
+  const d = drag; drag = null;
+  if (d && d.mode === 'rot' && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) {
+    const r = canvas.getBoundingClientRect(); UI.select(pick(e.clientX - r.left, e.clientY - r.top));
+  }
+});
+canvas.addEventListener('pointerleave', () => { pending = null; UI.hover(-1); });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault(); S.gd = clamp(S.gd * Math.exp(e.deltaY * 0.0012), 140, 1500);
+}, { passive: false });
+
+// ---- frame loop ----
+let last = performance.now(), fpsN = 0, fpsT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; S.t += dt;
+  S.yaw += (S.gy - S.yaw) * Math.min(1, dt * 8); S.pitch += (S.gp - S.pitch) * Math.min(1, dt * 8);
+  S.dist += (S.gd - S.dist) * Math.min(1, dt * 8);
+  if (S.spin) { S.spLP -= dt * 2.4 * S.speed; S.spHP -= dt * 5.5 * S.speed; }
+  if (S.air) air.step(dt, S.speed);
+  camera();
+  if (pending && now - lastPick > 80) {
+    const r = canvas.getBoundingClientRect(); lastPick = now;
+    UI.hover(pick(pending[0] - r.left, pending[1] - r.top), pending); pending = null;
+  }
+  drawScene();
+  UI.overlay();
+  fpsN++; fpsT += dt;
+  if (fpsT > 1.0) {
+    const fps = fpsN / fpsT;   // adaptive resolution: protects weak GPUs from lag
+    if (fps < 26 && S.rs > 0.5) { S.rs = Math.max(0.5, S.rs * 0.8); resize(); }
+    document.getElementById('fps').textContent = Math.round(fps) + ' fps' + (S.rs < 1 ? ' @' + Math.round(S.rs * 100) + '%' : '');
+    fpsN = 0; fpsT = 0;
+  }
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
